@@ -1,0 +1,49 @@
+{
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "train_episodes": 20000,
+  "eval_episodes": 1000,
+  "eval_seed_offset": 100000,
+  "checkpoint_every": 500,
+  "agent": {
+    "alpha": 0.1,
+    "gamma": 0.99,
+    "eps_start": 1.0,
+    "eps_end": 0.05,
+    "decay_fraction": 0.7
+  },
+  "env": {},
+  "vi": {
+    "gamma": 0.99,
+    "theta": 1e-08
+  },
+  "efficiency_window": 500,
+  "efficiency_level": 0.9,
+  "runtime_seconds": {
+    "main_training": {
+      "Q-learning": {
+        "mean_s": 2.575952243804932,
+        "total_s": 12.879761219024658
+      },
+      "SARSA": {
+        "mean_s": 2.371571111679077,
+        "total_s": 11.857855558395386
+      },
+      "Expected SARSA": {
+        "mean_s": 2.961751413345337,
+        "total_s": 14.808757066726685
+      },
+      "Double Q-learning": {
+        "mean_s": 3.117599439620972,
+        "total_s": 15.587997198104858
+      }
+    },
+    "extra_experiments": 53.36596083641052,
+    "total": 111.1756739616394
+  }
+}

@@ -1,0 +1,13 @@
+[project]
+name = "chateau-dif-rl"
+version = "0.1.0"
+description = "Escape from Chateau d'If: tabular Q-learning, SARSA and Expected SARSA vs baselines and the exact optimal policy (RL endterm project)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.167.0",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pygame>=2.6.1",
+    "uvicorn>=0.56.0",
+]

@@ -1,0 +1,25 @@
+difficulty,p_approach_day,policy,mean_return,std_return,escape_rate,wins,n_seeds
+easy,0.25,Optimal (VI oracle),89.4900,0.7035,1.0000,77,100
+easy,0.25,Double Q-learning,88.7700,1.2132,1.0000,34,100
+easy,0.25,Expected SARSA,88.4700,1.2509,1.0000,28,100
+easy,0.25,SARSA,88.2200,1.3072,1.0000,21,100
+easy,0.25,Q-learning,86.6600,1.6650,1.0000,0,100
+easy,0.25,Cautious heuristic,80.3000,39.2043,0.9600,4,100
+easy,0.25,Greedy digger,52.5400,77.7402,0.8100,79,100
+easy,0.25,Random,-30.0000,96.0579,0.5100,0,100
+normal,0.4,Optimal (VI oracle),89.1100,0.8516,1.0000,63,100
+normal,0.4,Double Q-learning,88.1500,1.4797,1.0000,23,100
+normal,0.4,Expected SARSA,87.7500,1.5067,1.0000,11,100
+normal,0.4,SARSA,87.4800,1.4872,1.0000,7,100
+normal,0.4,Q-learning,85.7900,1.9085,1.0000,0,100
+normal,0.4,Cautious heuristic,79.9700,39.1381,0.9600,5,100
+normal,0.4,Greedy digger,26.8000,92.5999,0.6800,67,100
+normal,0.4,Random,-50.3900,94.9176,0.4000,0,100
+hard,0.55,Optimal (VI oracle),88.9800,0.8874,1.0000,67,100
+hard,0.55,Double Q-learning,87.5800,1.8045,1.0000,16,100
+hard,0.55,Expected SARSA,87.2000,1.7753,1.0000,6,100
+hard,0.55,SARSA,86.8900,1.7402,1.0000,5,100
+hard,0.55,Q-learning,85.0600,2.1073,1.0000,0,100
+hard,0.55,Cautious heuristic,75.8500,47.4129,0.9400,6,100
+hard,0.55,Greedy digger,9.1400,97.4949,0.5900,58,100
+hard,0.55,Random,-57.4300,93.2536,0.3600,0,100
