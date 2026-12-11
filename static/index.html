@@ -3,99 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Château d'If — RL Lab</title>
-  <link rel="stylesheet" href="/static/style.css?v=school5">
+  <title>Château d'If — RL Project</title>
+  <link rel="stylesheet" href="/static/style.css?v=topbar2">
 </head>
 <body>
-  <button id="theme" class="theme-toggle" title="Switch parchment / dark theme">☾ Dark theme</button>
-
-  <!-- Title page -->
-  <header class="title-page">
-    <p class="kicker">A reinforcement-learning tale in five chapters</p>
-    <h1>Château d'If — RL Lab</h1>
-    <p class="subtitle">One prison. Same guards. Different minds.</p>
-    <p class="ornament">❦</p>
-    <blockquote class="epigraph">“All human wisdom is contained in these two words:
-      <em>Wait and Hope.</em>”<cite>— Alexandre Dumas, <i>The Count of Monte Cristo</i></cite></blockquote>
-    <button id="start" class="seal">Start escape</button>
-    <nav class="tabs" id="tabs">
-      <button data-view="race" class="on">⚔ The escape</button>
-      <button data-view="lab">📜 The Abbé's School</button>
-    </nav>
+  <!-- Top bar: title, tabs, theme, start -->
+  <header class="topbar">
+    <!-- left: the crest; centre: the title, like a browser's address bar;
+         right: the two tabs next to the theme switch -->
+    <span class="crest" aria-hidden="true">❦</span>
+    <div class="brand">
+      <h1>Château d'If <span>— RL Project</span></h1>
+      <p class="subtitle">One prison. Same guards. Different minds.</p>
+    </div>
+    <div class="top-actions">
+      <nav class="tabs" id="tabs">
+        <button data-view="race" class="on">⚔ The escape</button>
+        <button data-view="lab">📜 The Abbé's School</button>
+      </nav>
+      <button id="theme" class="theme-toggle" title="Switch parchment / dark theme">☾ Dark theme</button>
+    </div>
   </header>
 
   <div id="error" class="error" hidden></div>
 
   <div id="view-race">
-  <main class="layout">
-    <!-- Left column: setup -->
-    <aside class="col">
-      <section class="card">
-        <h2><span class="chapter">Chapter I</span>Prison setup</h2>
-        <p class="lead">The year is 1815. Edmond Dantès wakes in a cell of the Château d'If,
-          ten rooms between his cell and the sea, and a guard who walks the corridor.</p>
-        <label class="field">Seed
-          <span class="row">
-            <input id="seed" type="number" value="0" min="0" step="1">
-            <button id="dice" class="icon" title="Random seed">🎲</button>
-          </span>
-        </label>
-        <div class="field">Difficulty
-          <div class="segmented" id="difficulty">
-            <button data-d="easy">Easy</button>
-            <button data-d="normal" class="on">Normal</button>
-            <button data-d="hard">Hard</button>
-          </div>
-        </div>
-        <p class="note" id="difficulty-note"></p>
-        <p class="note">Max turns: <b id="max-turns">80</b></p>
-      </section>
-
-      <section class="card">
-        <h2><span class="chapter">Chapter II</span>Prisoners</h2>
-        <p class="note" style="margin:0 0 10px">Every prisoner is Edmond Dantès, in his own cell.
-          Only the mind differs.</p>
-        <ul id="prisoners" class="prisoners"></ul>
-        <button id="add" class="ghost">+ Add prisoner</button>
-        <p class="note">Changes apply when you press <b>Start escape</b>.</p>
-        <p class="note">The agents do <b>not</b> learn during the race: they play greedily with
-          Q-tables trained before (training seed 0). Not every action is useful — under these
-          rules the optimal policy never uses the sack and almost never takes lessons.</p>
-      </section>
-
-      <section class="card school-card">
-        <h2><span class="chapter">Interlude</span>The Abbé's School</h2>
-        <p class="note" style="margin:0 0 10px">Teach a <b>new</b> Dantès from scratch, right here.
-          You watch him learn on the map, then he escapes <b>six times at once</b> under the same
-          guard: before any training and after 5%, 15%, 30%, 60% and 100% of it.</p>
-        <label class="field">Method
-          <select id="sc-algo">
-            <option value="qlearning">Q-learning</option>
-            <option value="sarsa">SARSA</option>
-            <option value="expected_sarsa">Expected SARSA</option>
-            <option value="double_q">Double Q-learning</option>
-          </select>
-        </label>
-        <label class="field">Training episodes
-          <select id="sc-episodes">
-            <option value="5000">5 000 (quick)</option>
-            <option value="20000" selected>20 000 (as in the report)</option>
-            <option value="50000">50 000</option>
-          </select>
-        </label>
-        <button id="sc-teach" class="seal small">Teach &amp; escape</button>
-        <div class="lab-progress"><div id="sc-bar"></div></div>
-        <p class="note" id="sc-status">Each lesson uses a new random training seed (shown here, so
-          a run can be repeated in the School tab). Difficulty = the one chosen above.</p>
-        <div id="sc-result"></div>
-      </section>
-    </aside>
-
-    <!-- Center: the map -->
-    <section class="col">
-      <section class="card mapcard">
-        <h2><span class="chapter">Chapter III</span>The escape</h2>
-        <div class="turnbar">
+  <!-- The theatre: the map fills the screen, the settings panel sits on the right -->
+  <section class="theater">
+    <div class="screen">
+      <div class="turnbar">
           <div class="turninfo">
             <span id="turn">Turn — / 80</span>
             <span id="daynight" class="chip">☀ Day</span>
@@ -145,124 +81,199 @@
           <button id="last" title="Back to live" disabled>⏭</button>
           <span id="replay" class="chip">● live</span>
         </div>
-        <p class="note legend">All Dantès are in one prison with one guard. Every <b>Start escape</b> builds
-          a new prison: the route of 10 rooms from the cells to the sea gate (red numbers) is random each time,
-          and the figures walk it in real time. The room number is exactly the progress the agents see
-          (<i>tunnel</i>, 0–10, in the environment and the report); one DIG = one room further, HIDE = slip
-          into a corner. Room 5 is Faria's cell: every Dantès has his own Faria there (ringed in his color).
-          Red dots = suspicion, gold books = lessons. The random building is only a drawing; the decisions
-          and random events come from the Python environment.</p>
-        <div class="chronicle-box">
-          <h3>Chronicle</h3>
-          <ol id="chronicle" class="chronicle"><li class="note">No race yet.</li></ol>
-        </div>
-      </section>
-    </section>
-
-    <!-- Right column: inspector -->
-    <aside class="col">
-      <section class="card margin-note">
-        <h2><span class="chapter">Marginalia</span>Agent inspector</h2>
-        <select id="inspect"></select>
-        <div id="inspector" class="inspector"><p class="note">No race yet.</p></div>
-      </section>
-    </aside>
-  </main>
-
-  <!-- Bottom: leaderboard and tournament -->
-  <section class="card wide">
-    <h2><span class="chapter">Chapter IV</span>Live leaderboard</h2>
-    <table class="board">
-      <thead><tr><th>#</th><th>Prisoner</th><th>Progress</th><th>Suspicion</th><th>Lessons</th>
-        <th>Status</th><th>Last action</th><th class="num">Turns</th><th class="num">Return</th></tr></thead>
-      <tbody id="board"><tr><td colspan="9" class="note">No race yet.</td></tr></tbody>
-    </table>
-  </section>
-
-  <section class="card wide">
-    <h2><span class="chapter">Chapter V</span>Tournament</h2>
-    <div class="tour-head">
-      <button id="tournament">Run tournament (100 seeds)</button>
-      <span id="tour-status" class="note"></span>
     </div>
-    <p class="note">The current lineup without the human plays seeds <i>seed</i> … <i>seed</i>+99
-      with common random numbers. A win = the highest return on a seed (ties count for everyone tied).</p>
-    <div id="tour-result"></div>
-  </section>
 
-  </div>
-
-  <!-- ===================== The Abbé's School (training) ===================== -->
-  <div id="view-lab" hidden>
-    <main class="lab-grid">
-      <section class="card">
-        <h2><span class="chapter">Chapter VI</span>A new pupil</h2>
-        <p class="lead">In the book the Abbé Faria teaches Dantès everything in the prison. Here a new
-          Dantès is taught from scratch on the server, with the same code as <code>train.py</code>.
-          Pupils stay in memory; the report's results are never changed.</p>
-        <label class="field">Algorithm
-          <select id="lab-algo">
+    <aside class="settings-panel">
+      <header class="panel-head">
+        <span>⚙ Algorithm settings</span>
+        <nav class="panel-tabs" id="panel-tabs">
+          <button data-panel="lineup" class="on">Lineup</button>
+          <button data-panel="teach">Teach a pupil</button>
+        </nav>
+      </header>
+      <div class="panel-body" id="panel-lineup">
+        <p class="panel-label">Prisoners — choose the algorithm of every Dantès</p>
+        <ul id="prisoners" class="prisoners"></ul>
+        <button id="add" class="ghost">+ Add prisoner</button>
+        <p class="note">Changes apply when you press <b>Start escape</b>.</p>
+        <p class="note">The agents do <b>not</b> learn during the race: they play greedily with
+          Q-tables trained before (training seed 0). Not every action is useful — under these
+          rules the optimal policy never uses the sack and almost never takes lessons.</p>
+        <p class="panel-label">Guard</p>
+        <div class="field">Difficulty
+          <div class="segmented" id="difficulty">
+            <button data-d="easy">Easy</button>
+            <button data-d="normal" class="on">Normal</button>
+            <button data-d="hard">Hard</button>
+          </div>
+        </div>
+        <p class="note" id="difficulty-note"></p>
+        <p class="note">Max turns: <b id="max-turns">80</b></p>
+      </div>
+      <div class="panel-body" id="panel-teach" hidden>
+        <p class="panel-label">The Abbé's School</p>
+        <p class="note" style="margin:0 0 10px">Teach a <b>new</b> Dantès from scratch, right here.
+          You watch him learn on the map, then he escapes <b>six times at once</b> under the same
+          guard: before any training and after 5%, 15%, 30%, 60% and 100% of it.</p>
+        <label class="field">Method
+          <select id="sc-algo">
             <option value="qlearning">Q-learning</option>
             <option value="sarsa">SARSA</option>
             <option value="expected_sarsa">Expected SARSA</option>
             <option value="double_q">Double Q-learning</option>
           </select>
         </label>
-        <div class="field-row">
-          <label class="field">Episodes (500–50 000)<input id="lab-episodes" type="number" min="500" max="50000" step="500" value="20000"></label>
-          <label class="field">Seed<input id="lab-seed" type="number" min="0" step="1" value="0"></label>
-        </div>
-        <div class="field-row">
-          <label class="field">α (learning rate)<input id="lab-alpha" type="number" min="0.01" max="1" step="0.01" value="0.1"></label>
-          <label class="field">final ε<input id="lab-eps" type="number" min="0" max="1" step="0.01" value="0.05"></label>
-        </div>
-        <div class="field">Difficulty (guard far → near by day)
-          <div class="segmented" id="lab-difficulty">
-            <button data-d="easy">Easy 0.25</button>
-            <button data-d="normal" class="on">Normal 0.40</button>
-            <button data-d="hard">Hard 0.55</button>
-          </div>
-        </div>
-        <button id="lab-train" class="seal small">Teach from scratch</button>
-        <div class="lab-progress"><div id="lab-bar"></div></div>
-        <p class="note" id="lab-status">Ready. γ = 0.99, ε decays 1.0 → final ε over 70% of the episodes.</p>
-        <p class="note">With the report settings (20 000 episodes, α 0.1, final ε 0.05, Normal) the School
-          reproduces the report's Q-table for that seed exactly.
-          <a href="#" id="lab-reset">Use report settings</a></p>
-      </section>
+        <label class="field">Training episodes
+          <select id="sc-episodes">
+            <option value="5000">5 000 (quick)</option>
+            <option value="20000" selected>20 000 (as in the report)</option>
+            <option value="50000">50 000</option>
+          </select>
+        </label>
+        <button id="sc-teach" class="seal small">Teach &amp; escape</button>
+        <div class="lab-progress"><div id="sc-bar"></div></div>
+        <p class="note" id="sc-status">Each lesson uses a new random training seed (shown here, so
+          a run can be repeated in the School tab). Difficulty = the one chosen in Lineup.</p>
+        <div id="sc-result"></div>
+      </div>
+      <footer class="panel-foot">
+        <label class="field">Seed
+          <span class="row">
+            <input id="seed" type="number" value="0" min="0" step="1">
+            <button id="dice" class="icon" title="Random seed">🎲</button>
+          </span>
+        </label>
+        <button id="start" class="seal">Start escape</button>
+      </footer>
+    </aside>
+  </section>
 
-      <section class="card">
-        <h2><span class="chapter">Plate VI</span>Learning curves</h2>
-        <div class="segmented small" id="lab-metric">
-          <button data-m="return" class="on">Return</button>
-          <button data-m="outcomes">Outcomes</button>
-          <button data-m="agreement">Policy agreement</button>
-          <button data-m="q_start">Q(start) vs V*</button>
-          <button data-m="epsilon">Exploration ε</button>
-          <button data-m="steps">Episode length</button>
-        </div>
-        <canvas id="lab-chart" class="chart"></canvas>
-        <div id="lab-legend" class="lab-legend"></div>
-        <p class="note" id="lab-chart-note"></p>
-      </section>
+  <!-- Scroll down: everything else -->
+  <main class="below">
+    <div class="below-col">
+    <section class="card board-card">
+      <h2><span class="chapter">Chapter IV</span>Live leaderboard</h2>
+      <table class="board">
+      <thead><tr><th>#</th><th>Prisoner</th><th>Progress</th><th>Suspicion</th><th>Lessons</th>
+        <th>Status</th><th>Last action</th><th class="num">Turns</th><th class="num">Return</th></tr></thead>
+      <tbody id="board"><tr><td colspan="9" class="note">No race yet.</td></tr></tbody>
+    </table>
+    </section>
+    <section class="card">
+      <h2><span class="chapter">Chapter V</span>Chronicle</h2>
+      <ol id="chronicle" class="chronicle"><li class="note">No race yet.</li></ol>
+    </section>
+    </div>
+    <div class="below-col">
+    <section class="card margin-note">
+      <h2><span class="chapter">Marginalia</span>Agent inspector</h2>
+      <select id="inspect"></select>
+        <div id="inspector" class="inspector"><p class="note">No race yet.</p></div>
+    </section>
+    <section class="card">
+      <h2><span class="chapter">Key</span>How to read the map</h2>
+      <p class="note legend">All Dantès are in one prison with one guard. Every <b>Start escape</b> builds
+          a new prison: the route of 10 rooms from the cells to the sea gate (red numbers) is random each time,
+          and the figures walk it in real time. The room number is exactly the progress the agents see
+          (<i>tunnel</i>, 0–10, in the environment and the report); one DIG = one room further, HIDE = slip
+          into a corner. Room 5 is Faria's cell: every Dantès has his own Faria there (ringed in his color).
+          Red dots = suspicion, gold books = lessons. The random building is only a drawing; the decisions
+          and random events come from the Python environment.</p>
+    </section>
+    </div>
+    <section class="card tour-card">
+      <h2><span class="chapter">Appendix</span>Tournament</h2>
+      <div class="tour-head">
+      <button id="tournament">Run tournament (100 seeds)</button>
+      <span id="tour-status" class="note"></span>
+    </div>
+    <p class="note">The current lineup without the human plays seeds <i>seed</i> … <i>seed</i>+99
+      with common random numbers. A win = the highest return on a seed (ties count for everyone tied).</p>
+    <div id="tour-result"></div>
+    </section>
+  </main>
+  </div>
 
-      <section class="card">
-        <h2><span class="chapter">Register</span>Faria's pupils</h2>
-        <div id="lab-garage" class="garage"><p class="note">No pupils yet. Teach one.</p></div>
-        <h3 class="small-head">Report models (read-only)</h3>
-        <div id="lab-report-models" class="garage"></div>
-      </section>
-    </main>
+  <!-- ===================== The Abbé's School (training) ===================== -->
+  <div id="view-lab" hidden>
+  <div class="school-book">
 
-    <section class="card wide">
-      <h2><span class="chapter">Statistics</span><span id="lab-stats-title">Selected model</span></h2>
-      <div id="lab-stats"><p class="note">Select or train a model.</p></div>
+    <!-- I. Enrolment: one sentence to fill in -->
+    <section class="enrol">
+      <p class="chapter">Chapter VI · The Abbé's School</p>
+      <h2 class="enrol-title">A new pupil for the Abbé Faria</h2>
+      <p class="enrol-sentence">
+        Teach a new Dantès with
+        <select id="lab-algo" aria-label="algorithm">
+          <option value="qlearning">Q-learning</option>
+          <option value="sarsa">SARSA</option>
+          <option value="expected_sarsa">Expected SARSA</option>
+          <option value="double_q">Double Q-learning</option>
+        </select>
+        for <input id="lab-episodes" type="number" min="500" max="50000" step="500" value="20000" aria-label="episodes"> episodes,
+        seed <input id="lab-seed" type="number" min="0" step="1" value="0" aria-label="seed">,
+        learning rate α <input id="lab-alpha" type="number" min="0.01" max="1" step="0.01" value="0.1" aria-label="alpha">
+        and final ε <input id="lab-eps" type="number" min="0" max="1" step="0.01" value="0.05" aria-label="final epsilon">,
+        against
+        <span class="segmented small" id="lab-difficulty">
+          <button data-d="easy">an easy</button><button data-d="normal" class="on">a normal</button><button data-d="hard">a hard</button>
+        </span>
+        guard.
+      </p>
+      <div class="enrol-actions">
+        <button id="lab-train" class="seal">Teach from scratch</button>
+        <a href="#" id="lab-reset">use the report's settings</a>
+      </div>
+      <div class="lab-progress"><div id="lab-bar"></div></div>
+      <p class="note" id="lab-status">γ = 0.99; ε decays from 1.0 to the final ε over 70% of the episodes.
+        With the report's settings the School reproduces the report's Q-table for that seed exactly.
+        Pupils live in memory only; the report's results are never changed.</p>
     </section>
 
-    <section class="card wide">
-      <h2><span class="chapter">Plate VII</span>Policy map: model vs optimal</h2>
+    <!-- II. The register: every pupil is a cell door -->
+    <section class="register">
+      <h3 class="rule-head"><span>The register of pupils</span></h3>
+      <div id="lab-garage" class="doors"><p class="note">No pupils yet. Teach one.</p></div>
+      <p class="note report-line">Also in the prison (read-only, from the report):
+        <span id="lab-report-models" class="chips"></span></p>
+    </section>
+
+    <!-- III. The open book: report card (left page), progress (right page) -->
+    <section class="spread">
+      <article class="page page-left">
+        <p class="chapter">Report card</p>
+        <h2 id="lab-stats-title">No pupil chosen</h2>
+        <div id="lab-stats"><p class="note">Choose a door above, or teach a pupil.</p></div>
+      </article>
+      <div class="spine" aria-hidden="true"></div>
+      <article class="page page-right">
+        <p class="chapter">Plate VI</p>
+        <h2>The pupil's progress</h2>
+        <div class="ribbons-wrap">
+          <nav class="ribbons" id="lab-metric">
+            <button data-m="return" class="on">Return</button>
+            <button data-m="outcomes">Outcomes</button>
+            <button data-m="agreement">Agreement</button>
+            <button data-m="q_start">Q(start)</button>
+            <button data-m="epsilon">ε</button>
+            <button data-m="steps">Length</button>
+          </nav>
+          <div class="ribbon-page">
+            <canvas id="lab-chart" class="chart"></canvas>
+            <div id="lab-legend" class="lab-legend"></div>
+            <p class="note" id="lab-chart-note"></p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- IV. Appendices -->
+    <section class="appendix">
+      <h3 class="rule-head"><span>Appendix A · What the pupil learned</span></h3>
+      <p class="note">His greedy action in every (guard, tunnel) square, next to the optimal action from
+        value iteration. A red border marks a different choice.</p>
       <div class="policy-controls">
-        <label>Model <select id="pm-model"></select></label>
+        <label>Pupil <select id="pm-model"></select></label>
         <label>Suspicion <select id="pm-s"><option>0</option><option>1</option><option>2</option></select></label>
         <label>Lessons <select id="pm-k"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
         <label>Faria <select id="pm-f"><option value="0">not met</option><option value="1">alive</option>
@@ -272,31 +283,33 @@
       <div id="pm-grid"></div>
     </section>
 
-    <section class="card wide">
-      <h2><span class="chapter">Chapter VII</span>Held-out benchmark</h2>
-      <div class="tour-head">
+    <section class="appendix">
+      <h3 class="rule-head"><span>Appendix B · The final examination</span></h3>
+      <p class="note">Every pupil sits the same greedy test episodes (environment seed 100000 + seed,
+        as in the report), together with the baselines, the optimal policy and the report's seed-0 models.</p>
+      <div class="exam-head">
         <span class="segmented small" id="bm-difficulty">
           <button data-d="easy">Easy</button><button data-d="normal" class="on">Normal</button><button data-d="hard">Hard</button>
         </span>
-        <label class="inline">Eval seed <input id="bm-seed" type="number" value="0" min="0"></label>
+        <label class="inline">Seed <input id="bm-seed" type="number" value="0" min="0"></label>
         <label class="inline">Episodes <input id="bm-episodes" type="number" value="1000" min="100" max="5000" step="100"></label>
-        <button id="bm-run">Run benchmark</button>
+        <button id="bm-run">Hold the examination</button>
         <span id="bm-status" class="note"></span>
       </div>
-      <p class="note">Every model plays the same greedy evaluation episodes (environment seed
-        100000 + eval seed, as in the report): the baselines, the optimal policy, the report's
-        seed-0 models and every pupil of the School.</p>
       <div id="bm-result"></div>
     </section>
+  </div>
   </div>
 
   <footer>
     <p class="ornament">❦</p>
+    <blockquote class="epigraph">“All human wisdom is contained in these two words:
+      <em>Wait and Hope.</em>”<cite>— Alexandre Dumas, <i>The Count of Monte Cristo</i></cite></blockquote>
     <p class="note">Rules: <code>env.py</code> (Python) — this page only draws what the server sends.<br>
       Keys: Space play/pause · N step · ← / → back / forward in time · W A S D walk · E talk · Q sack · C hide.</p>
   </footer>
 
-  <script src="/static/app.js?v=school5"></script>
-  <script src="/static/lab.js?v=school5"></script>
+  <script src="/static/app.js?v=topbar2"></script>
+  <script src="/static/lab.js?v=topbar2"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@ The full report is [`report.md`](report.md).
 **Demo video (2:54):** [`demo/demo.mp4`](demo/demo.mp4), a recorded walkthrough of the
 web app.
 
-![RL Lab web app](results/lab_screenshot.png)
+![RL Project web app](results/lab_screenshot.png)
 
 ## Contents
 
@@ -24,7 +24,7 @@ web app.
 5. [Main results](#main-results)
 6. [Extra experiments](#extra-experiments)
 7. [Figures](#figures)
-8. [The RL Lab web app](#the-rl-lab-web-app)
+8. [The RL Project web app](#the-rl-project-web-app)
 9. [The Abbé's School (training in the browser)](#the-abbés-school-training-in-the-browser)
 10. [Project structure](#project-structure)
 11. [Report, AI use and contribution](#report-ai-use-and-contribution)
@@ -149,7 +149,7 @@ Q-learning, 5 seeds each unless stated; details in report section 7.
 | ![Extra experiments](results/5_extra_experiments.png) | ![Overestimation](results/6_overestimation.png) |
 | ![Sensitivity](results/7_sensitivity.png) | ![Robustness](results/8_robustness.png) |
 
-## The RL Lab web app
+## The RL Project web app
 
 ```bash
 uv run uvicorn server:app --reload     # then open http://127.0.0.1:8000
@@ -158,6 +158,12 @@ uv run uvicorn server:app --reload     # then open http://127.0.0.1:8000
 Up to six prisoners, all called Dantès, escape from **one prison** at the same time: trained
 agents, baselines, the optimal oracle and **you**. The web app needs the Q-tables in
 `results/qtables/`; the page says so if they are missing.
+
+The escape tab is laid out like a stream: the map fills the screen, and the **algorithm
+settings** panel on the right takes the place of the chat. Its **Lineup** tab chooses the
+algorithm of every Dantès and the guard's difficulty; its **Teach a pupil** tab trains a new
+one (see below). The seed and **Start escape** sit at the bottom of the panel. Scrolling down
+shows the leaderboard, the agent inspector, the chronicle, the map key and the tournament.
 
 - **Fair race:** every prisoner uses `ChateauEnv(crn=True)` with the same seed. Each kind of
   random event has its own random stream (common random numbers), so all prisoners see the
@@ -194,7 +200,7 @@ In the book the Abbé Faria teaches Dantès everything in the prison. In the web
 Double Q-learning. It runs the same training loop and the same evaluation functions as
 `train.py` (`training_lab.py` only calls them), so it adds no new RL code.
 
-**On the escape tab (card "Interlude: The Abbé's School").** Choose the method and the number
+**On the escape tab (settings panel → "Teach a pupil").** Choose the method and the number
 of episodes, then press **Teach & escape**:
 
 1. The map shows a live panel while the pupil learns: the episode, ε, the share of the last
@@ -212,24 +218,29 @@ The training seed and the race seed are random each time and are shown on the pa
 run can be repeated. Before training the Q-table is all zeros, so that copy only digs (like
 AlwaysDig).
 
-**The second tab (📜 The Abbé's School)** has the full picture:
+**The second tab (📜 The Abbé's School)** is laid out like an open book on the desk:
 
 ![The Abbé's School tab](results/abbe_school_screenshot.png)
 
-- **A new pupil:** algorithm, episodes (500–50 000), seed, α, final ε and difficulty. γ = 0.99,
-  and ε decays from 1.0 over 70% of the episodes, as in the report. 20 000 episodes take about 3 s.
-- **Learning curves (live while training):** training return (all pupils overlaid, with
-  the optimal policy's return dashed), outcomes (tunnel / sack / drowned / caught / timeout
-  %), policy agreement with Q\*, max Q(start) vs V\*(start), ε, and episode length.
-- **Statistics:** greedy return on 1000 held-out episodes (env seed 100000 + seed), % of
-  optimal, policy agreement, escape / caught / drowned rates, steps, lessons, episodes to
-  reach 90% of optimal, value error (max Q − V\*), states visited, and training time.
-- **Policy map:** the pupil's greedy action for every (guard, tunnel) cell next to the
-  optimal action from value iteration; differences have a red border.
-- **Held-out benchmark:** baselines, the optimal policy, the report's seed-0 models and all
-  pupils play the same evaluation episodes, in one table.
-- **Faria's pupils:** every trained pupil. **Race it** adds it to the race on the escape tab;
-  **Six moments** starts the six-snapshot race.
+- **Enrolment, as a sentence:** "Teach a new Dantès with *[algorithm]* for *[episodes]*
+  episodes, seed *[ ]*, learning rate α *[ ]* and final ε *[ ]*, against *[an easy / a normal /
+  a hard]* guard." γ = 0.99, and ε decays from 1.0 over 70% of the episodes, as in the report.
+  20 000 episodes take about 3 s.
+- **The register of pupils:** every trained pupil is a cell door with its number, % of
+  optimal and settings. **Race** adds it to the race on the escape tab; **Six moments** starts
+  the six-snapshot race.
+- **The open book:**
+  - The left page is the selected pupil's **report card**: greedy return on 1000 held-out
+    episodes (env seed 100000 + seed), % of optimal, policy agreement, escape / caught /
+    drowned rates, steps, lessons, episodes to reach 90% of optimal, Q(start) vs V\*(start),
+    value error (max Q − V\*), states visited and training time.
+  - The right page shows **the pupil's progress**, drawn live while training. Bookmark ribbons
+    switch between training return (all pupils overlaid, the optimal return dashed), outcomes,
+    policy agreement with Q\*, max Q(start) vs V\*(start), ε, and episode length.
+- **Appendix A, what the pupil learned:** the greedy action for every (guard, tunnel) cell
+  next to the optimal action from value iteration; differences have a red border.
+- **Appendix B, the final examination:** baselines, the optimal policy, the report's seed-0
+  models and all pupils play the same evaluation episodes, in one table.
 
 Pupils are kept **in memory only**: they never change `results/`, and a server restart
 forgets them. With the report's settings (20 000 episodes, α 0.1, final ε 0.05, Normal) a

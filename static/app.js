@@ -1,4 +1,4 @@
-// Chateau d'If RL Lab -- browser side.
+// Chateau d'If RL Project -- browser side.
 // IMPORTANT: no game rules here. Every turn is computed by the Python server
 // (env.py); this file only sends actions and draws the JSON it gets back.
 
@@ -1076,8 +1076,14 @@ function drawNight(ctx, turn, g, now) {
 
 // Sharp map: the canvas gets exactly as many pixels as it has on the screen.
 function fitCanvas() {
+  // The map is as big as its frame allows (like a video player), keeping the
+  // 3:2 plan; the drawing buffer follows the screen's pixel density.
   const canvas = $("map"), dpr = window.devicePixelRatio || 1;
-  const w = Math.round((canvas.clientWidth || MW) * dpr);
+  const box = canvas.parentElement;
+  const cssW = Math.max(200, Math.min(box.clientWidth, box.clientHeight * MW / MH || box.clientWidth));
+  canvas.style.width = cssW + "px";
+  canvas.style.height = (cssW * MH / MW) + "px";
+  const w = Math.round(cssW * dpr);
   if (canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w * MH / MW); }
 }
 

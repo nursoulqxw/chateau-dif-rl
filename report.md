@@ -444,7 +444,7 @@ position, and that information stays correct when the probability changes, so a
 moderate change of the dynamics does not break it. At p = 0.4 the numbers match the
 main experiment (86.61).
 
-### 7f. The RL Lab: a fair race with common random numbers
+### 7f. The web app: a fair race with common random numbers
 
 The demo is a small web app (`server.py` + `static/`, run with
 `uv run uvicorn server:app`). Up to six prisoners, including a human player, try to escape
@@ -575,6 +575,6 @@ uv run python agents.py         # agent checks + value iteration
 uv run python train.py          # main + extra experiments (≈ 2 min)
 uv run python robustness.py     # tier C: sensitivity grid + robustness (≈ 2 min)
 uv run python plots.py          # figures
-uv run python server.py         # RL Lab tournament -> results/tournament.csv
-uv run uvicorn server:app       # RL Lab web app -> http://127.0.0.1:8000
+uv run python server.py         # web-app tournament -> results/tournament.csv
+uv run uvicorn server:app       # web app -> http://127.0.0.1:8000
 ```

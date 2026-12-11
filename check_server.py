@@ -1,5 +1,5 @@
 """
-Quick test of the RL Lab API (the server must be running).
+Quick test of the RL Project API (the server must be running).
 
     uv run uvicorn server:app          (in one terminal)
     uv run python check_server.py      (in another)

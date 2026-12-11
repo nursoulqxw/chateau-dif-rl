@@ -185,18 +185,22 @@ function renderGarage() {
   if (!lab.models.length) {
     box.innerHTML = `<p class="note">No pupils yet. Teach one.</p>`;
   } else {
+    // every pupil is a cell door with his number on the arch
     box.innerHTML = lab.models.map((m) => `
-      <div class="model ${m.id === lab.selected ? "sel" : ""}" data-id="${m.id}" role="button" tabindex="0">
-        <span class="swatch" style="background:${modelColor(m.id)}"></span>
-        <span class="name">${escapeHtml(m.name)}</span>
-        <span class="pct">${fmt(m.stats.pct_optimal, 1)}%</span>
-        <span class="meta">${m.episodes.toLocaleString()} ep · seed ${m.seed} · α ${m.alpha} ·
-          ε→${m.eps_end} · ${m.difficulty} · ${fmt(m.train_time, 1)} s</span>
-        <span class="actions"><button data-race="${m.id}" title="Add this pupil to the race">Race it ⚔</button>
-          <button data-moments="${m.id}" title="Race this pupil at six moments of its training">Six moments ⌛</button></span>
+      <div class="door ${m.id === lab.selected ? "sel" : ""}" data-id="${m.id}" role="button" tabindex="0"
+           style="--pupil:${modelColor(m.id)}">
+        <div class="arch"><span>№ ${m.id.replace(/\D/g, "")}</span></div>
+        <div class="door-body">
+          <b class="name">${escapeHtml(m.label)}</b>
+          <span class="pct"><b>${fmt(m.stats.pct_optimal, 1)}%</b> of optimal</span>
+          <span class="meta">${m.episodes.toLocaleString()} episodes · seed ${m.seed}<br>
+            α ${m.alpha} · ε→${m.eps_end} · ${m.difficulty} · ${fmt(m.train_time, 1)} s</span>
+        </div>
+        <div class="actions"><button data-race="${m.id}" title="Add this pupil to the race">⚔ Race</button>
+          <button data-moments="${m.id}" title="Race this pupil at six moments of its training">⌛ Six moments</button></div>
       </div>`).join("");
   }
-  box.querySelectorAll(".model").forEach((el) => {
+  box.querySelectorAll(".door").forEach((el) => {
     el.onclick = (e) => {
       if (e.target.dataset.race) { raceModel(e.target.dataset.race); return; }
       if (e.target.dataset.moments) {
@@ -211,8 +215,7 @@ function renderGarage() {
     };
   });
   $("lab-report-models").innerHTML = lab.reportModels.map((m) =>
-    `<div class="model"><span></span><span class="name">${escapeHtml(m.name)}</span>
-      <span class="pct">${m.available ? "" : "missing"}</span></div>`).join("");
+    `<span class="chip">${escapeHtml(m.name.replace(" (report, seed 0)", ""))}${m.available ? "" : " — missing"}</span>`).join(" ");
 }
 
 // Add a lab model to the race lineup and go to the race tab.
@@ -232,34 +235,35 @@ function raceModel(id) {
 // ---------------------------------------------------------------------------
 // Statistics of the selected model
 // ---------------------------------------------------------------------------
-function tile(key, value, sub = "") {
-  return `<div class="tile"><div class="k">${key}</div><div class="v">${value}</div>
-    <div class="s">${sub}</div></div>`;
+// One line of the report card: name ........ value, and a small explanation.
+function ledgerRow(key, value, sub = "") {
+  return `<li><span class="k">${key}</span><span class="dots"></span><span class="v">${value}</span>
+    ${sub ? `<span class="s">${sub}</span>` : ""}</li>`;
 }
 
 function renderStats() {
   const m = lab.models.find((x) => x.id === lab.selected);
   if (!m) {
-    $("lab-stats-title").textContent = "Selected model";
-    $("lab-stats").innerHTML = `<p class="note">Select or train a model.</p>`;
+    $("lab-stats-title").textContent = "No pupil chosen";
+    $("lab-stats").innerHTML = `<p class="note">Choose a door above, or teach a pupil.</p>`;
     return;
   }
   const s = m.stats;
   $("lab-stats-title").textContent = m.name;
   const to90 = s.episodes_to_90 === null ? "never" : Number(s.episodes_to_90).toLocaleString();
-  const tiles = [
-    tile("Greedy return", fmt(s.return), `optimal policy: ${fmt(s.optimal_return)}`),
-    tile("% of optimal", fmt(s.pct_optimal, 1) + "%", "greedy return / optimal return"),
-    tile("Policy agreement", fmt(s.agreement, 1) + "%", "same action as Q* on reachable states"),
-    tile("Escaped", fmt(s.escaped, 1) + "%", `tunnel ${fmt(s.escaped_tunnel, 1)}% · sack ${fmt(s.escaped_sack, 1)}%`),
-    tile("Caught", fmt(s.caught, 1) + "%", `drowned ${fmt(s.drowned, 1)}% · timeout ${fmt(s.timeout, 1)}%`),
-    tile("Steps per episode", fmt(s.steps, 1), `lessons learned ${fmt(s.lessons, 2)} / 3`),
-    tile("Episodes to 90%", to90, `moving average of ${s.window} episodes`),
-    tile("Q(start) vs V*(start)", `${fmt(s.q_start)} / ${fmt(s.v_start)}`, "learned vs true value of the start"),
-    tile("Value error", fmt(s.value_error_visited, 2), `mean max Q − V*, states visited ≥ 100× (all: ${fmt(s.value_error, 2)})`),
-    tile("States visited", `${s.states_visited} / ${s.states_reachable}`, "reachable states seen in training"),
-    tile("Training time", fmt(m.train_time, 1) + " s", `${m.episodes.toLocaleString()} episodes`),
-    tile("Evaluation", `${s.eval_episodes} ep`, `greedy, env seed ${s.eval_seed}`),
+  const rows = [
+    ledgerRow("Greedy return", fmt(s.return), `optimal policy: ${fmt(s.optimal_return)}`),
+    ledgerRow("% of optimal", fmt(s.pct_optimal, 1) + "%", "greedy return / optimal return"),
+    ledgerRow("Policy agreement", fmt(s.agreement, 1) + "%", "same action as Q* on reachable states"),
+    ledgerRow("Escaped", fmt(s.escaped, 1) + "%", `tunnel ${fmt(s.escaped_tunnel, 1)}% · sack ${fmt(s.escaped_sack, 1)}%`),
+    ledgerRow("Caught", fmt(s.caught, 1) + "%", `drowned ${fmt(s.drowned, 1)}% · timeout ${fmt(s.timeout, 1)}%`),
+    ledgerRow("Steps per episode", fmt(s.steps, 1), `lessons learned ${fmt(s.lessons, 2)} / 3`),
+    ledgerRow("Episodes to 90%", to90, `moving average of ${s.window} episodes`),
+    ledgerRow("Q(start) vs V*(start)", `${fmt(s.q_start)} / ${fmt(s.v_start)}`, "learned vs true value of the start"),
+    ledgerRow("Value error", fmt(s.value_error_visited, 2), `mean max Q − V*, states visited ≥ 100× (all: ${fmt(s.value_error, 2)})`),
+    ledgerRow("States visited", `${s.states_visited} / ${s.states_reachable}`, "reachable states seen in training"),
+    ledgerRow("Training time", fmt(m.train_time, 1) + " s", `${m.episodes.toLocaleString()} episodes`),
+    ledgerRow("Evaluation", `${s.eval_episodes} ep`, `greedy, env seed ${s.eval_seed}`),
   ].join("");
   // One stacked bar: where the 1000 evaluation episodes ended.
   const parts = OUTCOMES.filter((o) => s[o.key] > 0);
@@ -267,7 +271,7 @@ function renderStats() {
       title="${o.label}: ${fmt(s[o.key], 1)}%"></div>`).join("");
   const legend = OUTCOMES.map((o) =>
     `<span><i style="background:${o.color}"></i>${o.label} ${fmt(s[o.key], 1)}%</span>`).join("");
-  $("lab-stats").innerHTML = `<div class="tiles">${tiles}</div>
+  $("lab-stats").innerHTML = `<ol class="ledger">${rows}</ol>
     <div class="outbar" role="img" aria-label="outcomes of the evaluation episodes">${bar}</div>
     <div class="lab-legend">${legend}</div>`;
 }
@@ -681,6 +685,14 @@ function bindLab() {
   });
   $("lab-train").onclick = (e) => { e.target.blur(); startTraining(); };
   $("sc-teach").onclick = (e) => { e.target.blur(); startTraining(true); };
+  // the settings panel next to the map: "Lineup" or "Teach a pupil"
+  document.querySelectorAll("#panel-tabs button").forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll("#panel-tabs button").forEach((x) => x.classList.toggle("on", x === b));
+      $("panel-lineup").hidden = b.dataset.panel !== "lineup";
+      $("panel-teach").hidden = b.dataset.panel !== "teach";
+    };
+  });
   $("lab-reset").onclick = (e) => {
     e.preventDefault();
     $("lab-episodes").value = 20000; $("lab-alpha").value = 0.1; $("lab-eps").value = 0.05;

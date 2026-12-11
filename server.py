@@ -1,5 +1,5 @@
 """
-Chateau d'If -- RL Lab: a small web server for races between prisoners.
+Chateau d'If -- RL Project: a small web server for races between prisoners.
 
 Run:   uv run uvicorn server:app --reload     then open http://127.0.0.1:8000
 
@@ -309,7 +309,7 @@ def tournament(prisoners, difficulty, n_seeds, first_seed=0):
 # ----------------------------------------------------------------------------
 # Web API
 # ----------------------------------------------------------------------------
-app = FastAPI(title="Chateau d'If RL Lab")
+app = FastAPI(title="Chateau d'If RL Project")
 RACES = {}              # race id -> Race (in memory only)
 MAX_RACES = 50          # forget the oldest races after this many
 
