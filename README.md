@@ -10,6 +10,9 @@ result is reproducible from the code.
 
 The full report is [`report.md`](report.md).
 
+**Demo video (2:54):** [`demo/demo.mp4`](demo/demo.mp4), a recorded walkthrough of the
+web app.
+
 ![RL Lab web app](results/lab_screenshot.png)
 
 ## Contents
@@ -249,6 +252,7 @@ compares it with `results/eval_per_seed.csv`. Keeping the snapshots does not cha
 | `check_server.py` | API test for the web app (race, tournament, the Abbé's School) |
 | `demo.py` | Older pygame demo (optional) |
 | `report.md` | The report |
+| `demo/demo.mp4` | Recorded demonstration (2:54, 720p) |
 | `results/eval_per_seed.csv`, `eval_summary.csv` | Evaluation per seed, and mean / std over seeds |
 | `results/curves.npz` | Training returns, policy agreement and max Q(start) during training |
 | `results/extra_*.csv`, `extra_curves.npz` | Extra experiments |

@@ -8,6 +8,7 @@
 | **Course** | RL26 — Reinforcement Learning, endterm project |
 | **Team** | Solo |
 | **Date** | December 2026 |
+| **Demo video** | [`demo/demo.mp4`](demo/demo.mp4) (2:54) |
 
 ---
 
