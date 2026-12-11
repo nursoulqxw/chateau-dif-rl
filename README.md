@@ -10,7 +10,7 @@ result is reproducible from the code.
 
 The full report is [`report.md`](report.md).
 
-**Demo video (2:54):** [`demo/demo.mp4`](demo/demo.mp4), a recorded walkthrough of the
+**Demo video (0:40):** [`demo/demo.mp4`](demo/demo.mp4), a recorded walkthrough of the
 web app.
 
 ![RL Project web app](results/lab_screenshot.png)
@@ -115,7 +115,7 @@ learners trained for 20000 episodes. Source: `results/eval_summary.csv`.
 according to value iteration. Only Random ever reached the 80-step limit (once in 5000 episodes).
 
 **Key findings**
-- All four learners reach **97–98% of the optimal return** and never get caught; Expected
+- All four learners reach **97–98% of the optimal return** and are almost never caught (at most 0.22%, Double Q); Expected
   SARSA is best and the most stable across seeds.
 - The optimal policy almost never takes lessons and **never** uses the sack. In all 360
   reachable "Faria just died" states, SACK is at least 11.3 points worse than the best other
@@ -263,7 +263,7 @@ compares it with `results/eval_per_seed.csv`. Keeping the snapshots does not cha
 | `check_server.py` | API test for the web app (race, tournament, the Abbé's School) |
 | `demo.py` | Older pygame demo (optional) |
 | `report.md` | The report |
-| `demo/demo.mp4` | Recorded demonstration (2:54, 720p) |
+| `demo/demo.mp4` | Recorded demonstration (0:40, 720p) |
 | `results/eval_per_seed.csv`, `eval_summary.csv` | Evaluation per seed, and mean / std over seeds |
 | `results/curves.npz` | Training returns, policy agreement and max Q(start) during training |
 | `results/extra_*.csv`, `extra_curves.npz` | Extra experiments |

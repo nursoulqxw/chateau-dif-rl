@@ -8,7 +8,7 @@
 | **Course** | RL26 — Reinforcement Learning, endterm project |
 | **Team** | Solo |
 | **Date** | December 2026 |
-| **Demo video** | [`demo/demo.mp4`](demo/demo.mp4) (2:54) |
+| **Demo video** | [`demo/demo.mp4`](demo/demo.mp4) (0:40) |
 
 ---
 
@@ -253,6 +253,25 @@ panels are the guard positions. A black frame marks an action that is not optima
   actions do nothing here (Faria is alive), so they are the same as hiding and are not
   framed. The framed cells are real mistakes: for example, TALK instead of DIG with the
   guard far, or SACK with the guard near.
+
+### Why the learners score so high
+
+97–98% of the optimal return can look too good, but it is what we expect for this problem.
+- **The problem is small.** There are only 1260 reachable states and 4 actions. With 20000
+  training episodes of about 13 steps each, a learner takes roughly 260000 steps, so it
+  sees the states that matter many times. Tabular methods are known to converge on
+  problems of this size.
+- **The task is not trivial.** Random loses on average (−35.6 return, caught in 49.9% of
+  episodes). AlwaysDig is caught in 33.7%. The hand-written heuristic reaches only 90.8%
+  of the optimum and drowns in 3.4% of episodes.
+- **The learners are not perfect.**
+  - They stay 1.7–2.6 points below the optimal policy.
+  - They agree with it in only 67–71% of states.
+  - Double Q-learning is still caught in 0.2% of episodes.
+  - They need about 11000–12000 episodes to reach 90% of the optimum (section 7c).
+- **We measure against the exact optimum.** Value iteration gives the true optimal return
+  (89.20). "% of optimal" is therefore a real gap, not a comparison with another learner.
+  Without this ground truth we could not tell whether 87 is a good return or a poor one.
 
 ## 6. Baselines, and why RL and not a hand-written rule
 
