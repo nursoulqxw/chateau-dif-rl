@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Escape from Château d'If: tabular RL vs a hand-written rule (final report)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+  @page { size: A4; margin: 15mm 16mm 15mm 16mm; }
+  body { font-family: 'Crimson Pro', Georgia, serif; font-size: 11.2pt; line-height: 1.3; color: #111; margin: 0; }
+  h1 { font-size: 19pt; text-align: center; margin: 0 0 2px; }
+  .meta { text-align: center; font-size: 10.5pt; margin-bottom: 10px; }
+  h2 { font-size: 14pt; margin: 12px 0 4px; break-after: avoid; }
+  h3 { font-size: 11.8pt; margin: 8px 0 2px; break-after: avoid; }
+  p { margin: 0 0 5px; text-align: justify; }
+  ul { margin: 2px 0 6px; padding-left: 18px; }
+  li { margin: 1px 0; }
+  code, .m { font-family: 'JetBrains Mono', monospace; font-size: 9pt; }
+  table { border-collapse: collapse; font-size: 10.3pt; margin: 4px 0 6px; }
+  th, td { border: 0.6px solid #888; padding: 1.5px 6px; }
+  th { background: #eee; text-align: left; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  figure { margin: 6px 0 8px; }
+  figure img { width: 100%; display: block; }
+  figcaption { font-size: 10pt; text-align: center; margin-top: 2px; }
+  .two { display: flex; gap: 14px; align-items: flex-start; }
+  .two > div { flex: 1; }
+  .box { border: 1px solid #999; background: #f6f6f3; padding: 6px 10px; margin: 6px 0 8px; }
+  .box h3 { margin-top: 0; }
+  .f { font-family: 'JetBrains Mono', monospace; font-size: 9.2pt; background: #f1f4f2; padding: 4px 8px; margin: 3px 0 6px; white-space: pre; break-inside: avoid; }
+  .ap { color: #0B6E5F; }
+  .flow { display: flex; align-items: stretch; gap: 4px; margin: 6px 0; font-size: 10pt; }
+  .flow div.s { flex: 1; border: 1px solid #777; border-radius: 6px; padding: 4px 6px; background: #fbfbfa; }
+  .flow div.a { align-self: center; font-size: 13pt; }
+  .flow b { display: block; }
+  .pb { break-before: page; }
+</style>
+</head>
+<body>
+
+<h1>Escape from Château d'If: can a learning agent beat a hand-written rule?</h1>
+<div class="meta">RL26 Reinforcement Learning, final project · Student: Aliyev Nurislam (24B030024), solo · December 2026<br>
+Code: <span class="m">chateau-dif-rl/</span> · every number below is read from the saved files in <span class="m">results/</span></div>
+
+<h2>1. Question and answer</h2>
+<p><b>Can tabular RL agents, which learn only by playing, escape better than a rule I wrote by hand, and how close do they get to the best possible play?</b></p>
+<p><b>Answer: yes.</b> The best learner (Expected SARSA) scores <b>87.49 ± 0.21</b> points per game. The hand-written rule scores <b>80.96 ± 1.14</b>. The best possible score, computed exactly, is <b>89.20</b>. All 4 learners beat the rule on every one of the 5 seeds. The gap (+6.5) is about 6× the rule's spread between seeds, so it is not luck. The learners reach 97–98% of the best score. They are not perfect: they wait a few turns too long, and in rare dangerous states they still dig and get caught (at most 0.22% of games).</p>
+
+<h2>2. The game, as an RL problem (the MDP)</h2>
+<p>The prisoner Dantès digs a 10-tile tunnel out of his cell. A guard walks the corridor. Digging while the guard is near can make noise, and noise raises suspicion. At suspicion 3 he is caught. At tile 5 he can meet the old prisoner Faria, who can give lessons (2 lessons = dig twice as fast). Faria can die; on that one turn Dantès can hide in the burial sack and be thrown into the sea, which is a gamble: escape or drown.</p>
+<table>
+<tr><th>Part</th><th>What it is in my game</th></tr>
+<tr><td><b>State</b> (what the agent sees)</td><td>6 numbers: tunnel 0–10 · guard far/near/door · suspicion 0–2 · lessons 0–3 · Faria (not met / alive / just died / dead) · day/night. 3168 combinations, 1260 can really happen.</td></tr>
+<tr><td><b>Actions</b></td><td>DIG (+1 tile, +2 with 2 lessons) · HIDE (nothing, always safe) · TALK (meet Faria / take a lesson) · SACK (only on the turn Faria dies).</td></tr>
+<tr><td><b>Reward</b></td><td>−1 every turn (time costs) · +100 escape · −100 caught or drowned. So the escape turn gives −1 + 100 = +99.</td></tr>
+<tr><td><b>End</b></td><td>escape, caught or drowned (a real end) · or 80 turns pass (a time limit, not a real end).</td></tr>
+<tr><td><b>Random parts</b></td><td>guard moves, noise (20% by day, 10% at night when the guard is near), day/night switch, Faria's death (5% per turn), the sack (escape chance 0.3 + 0.2·lessons).</td></tr>
+</table>
+<p>The score of one game is the <b>return</b>, the sum of all rewards:</p>
+<div class="f">G = r1 + r2 + ... + rT
+<span class="ap">best case, 10 digs:  9 turns × (−1) + last turn (−1 + 100) = −9 + 99 = +90</span></div>
+<p><b>Why RL fits:</b> the world is random, so the agent needs a rule for every state (a <i>policy</i>), not one fixed plan. The big reward comes only at the end, so the agent must learn which earlier moves led to it. And the agent is never told the rules of the game; it must find them out by playing.</p>
+
+<h2>3. Method</h2>
+<h3>3.1 What a learner stores: the Q-table</h3>
+<p>Each learner keeps a table with one row per state (3168) and one column per action (4). The number <span class="m">Q(s,a)</span> is the agent's <i>guess</i> of “how many points will I get from here if I do action a now and play well afterwards”. The table starts with all zeros. To play, the agent looks at its row and picks the action with the biggest number.</p>
+<h3>3.2 How the table is updated after every turn</h3>
+<p>After every move the agent compares its old guess with a new, better guess (the <i>target</i>) and moves a little bit (α = 0.1 = 10%) towards it:</p>
+<div class="f">Q(s,a)  ←  Q(s,a) + α · (target − Q(s,a))          target = r + γ · (value of the next state)
+<span class="ap">first time it digs from tile 9 and escapes:  Q = 0 + 0.1 · (99 − 0) = 9.9</span>
+<span class="ap">after many visits it gets close to the true value 99</span></div>
+<p>γ = 0.99 (the <i>discount</i>) means a point next turn is worth 0.99 of a point now. If the game really ended, the target is just r. If the game was only cut by the 80-turn limit, the agent still adds the next state's value, because the situation itself was not an end (code check: 49.85 with this rule vs 44.90 without it).</p>
+<h3>3.3 The four learners: they differ only in the target</h3>
+<table>
+<tr><th>Learner</th><th>Target</th><th>In simple words</th></tr>
+<tr><td>Q-learning</td><td class="m">r + γ·max Q(s',·)</td><td>“next time I will play my best move.” Learns the best play even while it explores (<i>off-policy</i>).</td></tr>
+<tr><td>SARSA</td><td class="m">r + γ·Q(s',a')</td><td>uses the move it really made next, also random ones (<i>on-policy</i>): it learns to be careful.</td></tr>
+<tr><td>Expected SARSA</td><td class="m">r + γ·average Q(s',·)</td><td>like SARSA, but takes the average over what it might do, so it is less noisy.</td></tr>
+<tr><td>Double Q</td><td class="m">two tables A, B</td><td>table A picks the move, table B scores it. Made to stop Q-learning from being too optimistic.</td></tr>
+</table>
+<h3>3.4 Exploring: ε-greedy, and why ε gets smaller</h3>
+<p>If the agent always picks its current best guess it never tries anything new. So during <b>training</b>, with probability ε it plays a random action (explore), otherwise its best one (exploit). ε starts at 1.0 (all random, the table is empty) and falls in a straight line to 0.05 over the first 14 000 of 20 000 games (“decaying”):</p>
+<div class="f">ε = 1 − 0.95 · min(1, episode / 14000)
+<span class="ap">game 7000:  1 − 0.95 · 0.5 = 0.525  (half the moves are random)</span>
+<span class="ap">game 14000 and later:  1 − 0.95 · 1 = 0.05.  Chance to pick the best move = 0.95 + 0.05/4 = 96.25%</span></div>
+<p>ε is <b>not</b> a learning rate. α says how big each correction is; ε says how often the agent tries a random move. In the <b>test</b>, ε = 0: the agent only uses what it learned (“greedy”).</p>
+<h3>3.5 Baselines and the referee</h3>
+<ul>
+<li><b>Random</b>: picks any action. <b>AlwaysDig</b>: digs every turn, ignores the guard.</li>
+<li><b>Heuristic (my hand-written rule)</b>: hide when the guard is at the door, meet Faria and take 2 lessons, use the sack when the escape chance is at least 70%, otherwise dig.</li>
+<li><b>Optimal (value iteration)</b>: because I wrote the game, I know every probability. Value iteration uses them to compute the exact best value of every state (33 rounds, 0.1 s). It is <b>not</b> a learner; it is the referee that tells me how good “87” really is. The learners never see these probabilities.</li>
+</ul>
+
+<h2>4. How the experiment is run, and what the seeds are</h2>
+<div class="flow">
+<div class="s"><b>1 · Train</b>seed s ∈ {0,1,2,3,4}: 20 000 games with ε-greedy, game randomness from seed s</div><div class="a">→</div>
+<div class="s"><b>2 · Save</b>the final Q-table (20 tables: 4 learners × 5 seeds)</div><div class="a">→</div>
+<div class="s"><b>3 · Test</b>1000 new games, ε = 0, randomness from seed 100000 + s, same games for every agent</div><div class="a">→</div>
+<div class="s"><b>4 · Report</b>average of the 1000 games = 1 number per seed; then mean ± std of the 5 numbers</div>
+</div>
+<div class="box">
+<h3>Seeds in simple words</h3>
+<ul>
+<li><b>What a seed is.</b> A computer cannot make real random numbers. It makes a long list of numbers that <i>look</i> random, and the seed picks which list. Same seed = exactly the same dice rolls, so anyone can rerun my code and get the same numbers.</li>
+<li><b>Why 0, 1, 2, 3, 4 and not 15, 42, 83?</b> The seed is only a name for a list. <span class="m">numpy.random.default_rng</span> scrambles the seed first, so seed 1 and seed 2 give lists that have nothing to do with each other; 0–4 are as random as 15, 42, 83. What matters is that the seeds are fixed <b>before</b> looking at the results and that I report <b>all</b> of them. Taking 0, 1, 2, 3, 4 in order shows that I did not try many seeds and keep the lucky ones.</li>
+<li><b>Why 5 seeds?</b> One run could be lucky. Each seed gives the agent different random moves during training, so it learns a slightly different table. The spread between the 5 results (std) shows how much the result depends on luck. The course asks for at least 3.</li>
+<li><b>What 100000 + s means.</b> The test games must be <b>new</b> games the agent never trained on. Training seed 0 → test seed 100000, seed 1 → 100001, and so on. 100000 is just a big offset, so the test seeds can never be the same as the training seeds 0–4. Any other far-away number would work just as well.</li>
+<li><b>“Only 1000 test games?”</b> 1000 games <b>per seed</b>, so 5 × 1000 = 5000 test games for every agent. Every agent (baselines, learners, optimal) plays the <b>same</b> 1000 games of each seed, so the comparison is fair.</li>
+<li><b>“Greedy means it always has the best value, so why do the results differ?”</b> Greedy means the agent picks the action that is best <b>in its own table</b>. Its table can be wrong (section 6). And the world is still random: the guard and the noise change from game to game, so even a perfect agent gets different scores (the optimal agent gets between 89.16 and 89.24 on the 5 seeds).</li>
+</ul>
+</div>
+
+<h2>5. Results</h2>
+<table>
+<tr><th>Agent</th><th>Test return (mean ± std, 5 seeds)</th><th>% of optimal</th><th>Escaped</th><th>Caught</th><th>Drowned</th><th>Turns</th></tr>
+<tr><td>Random</td><td class="n">−35.59 ± 4.19</td><td class="n">−39.9</td><td class="n">46.6%</td><td class="n">49.9%</td><td class="n">3.5%</td><td class="n">28.7</td></tr>
+<tr><td>AlwaysDig</td><td class="n">23.60 ± 3.30</td><td class="n">26.5</td><td class="n">66.3%</td><td class="n">33.7%</td><td class="n">0</td><td class="n">9.0</td></tr>
+<tr><td>Heuristic (my rule)</td><td class="n">80.96 ± 1.14</td><td class="n">90.8</td><td class="n">96.5%</td><td class="n">0.1%</td><td class="n">3.4%</td><td class="n">12.0</td></tr>
+<tr><td>Q-learning</td><td class="n">86.61 ± 0.79</td><td class="n">97.1</td><td class="n">100%</td><td class="n">0.02%</td><td class="n">0</td><td class="n">13.4</td></tr>
+<tr><td>SARSA</td><td class="n">87.10 ± 0.26</td><td class="n">97.6</td><td class="n">100%</td><td class="n">0</td><td class="n">0</td><td class="n">12.9</td></tr>
+<tr><td><b>Expected SARSA</b></td><td class="n"><b>87.49 ± 0.21</b></td><td class="n"><b>98.1</b></td><td class="n">100%</td><td class="n">0.04%</td><td class="n">0</td><td class="n">12.4</td></tr>
+<tr><td>Double Q-learning</td><td class="n">86.85 ± 0.31</td><td class="n">97.4</td><td class="n">99.7%</td><td class="n">0.22%</td><td class="n">0</td><td class="n">12.6</td></tr>
+<tr><td>Optimal (referee)</td><td class="n">89.20 ± 0.03</td><td class="n">100</td><td class="n">100%</td><td class="n">0</td><td class="n">0</td><td class="n">10.8</td></tr>
+</table>
+<p><b>How to read a cell.</b> “87.49 ± 0.21” means: the 5 seeds gave 87.50, 87.66, 87.55, 87.60 and 87.13 (each is the average of 1000 test games); their mean is 87.49 and their standard deviation is 0.21. “% of optimal” = return ÷ 89.20, e.g. 87.49 ÷ 89.20 = 98.1%.</p>
+<figure><img src="results/A_seeds.png"><figcaption>Figure 1: Left: every agent's test return. Right: zoom on the top 6, each dot is one seed. All 20 learner dots are above all 5 rule dots, so the win does not depend on the seed.</figcaption></figure>
+<div class="two">
+<div><figure><img src="results/1_learning_curves.png"><figcaption>Figure 2: Training curves (mean ± std over 5 seeds). They start at the Random level and pass the rule after about 11 500–12 500 games. They look lower than the test results because during training ε still makes some moves random.</figcaption></figure></div>
+<div><figure><img src="results/3_outcomes.png"><figcaption>Figure 3: How the 5000 test games end. The learners escape through the tunnel in ~100% of games. The rule takes the sack (9%) and drowns in 3.4% of games.</figcaption></figure></div>
+</div>
+<h3>Why the rule loses (the main finding)</h3>
+<ul>
+<li><b>Lessons do not save time.</b> At tile 5, 5 tiles are left. Without lessons: 5 digs = <b>5 turns</b>. With lessons: meet (1) + 2 lessons (2) + 3 fast digs (3) = <b>6 turns</b>. Every extra turn is −1 and one more chance for the guard to come. My rule takes 1.84 lessons per game; the optimal play takes 0.01.</li>
+<li><b>The sack is never worth it.</b> In all 360 states where the sack is possible, it is at least 11.3 points worse than the best other action. Even a 90% chance carries a 10% risk of −101.</li>
+<li>The learners found “don't study, don't gamble, just dig carefully” from experience alone. My human intuition said the story features (Faria, the sack) must be useful; the numbers said no.</li>
+</ul>
+<h3>Why the scores are so high (and why that is fine)</h3>
+<p>The problem is small (1260 states, 4 actions), and 20 000 games × ~13 turns ≈ 260 000 updates, enough for a table to learn the important states. The task is still not trivial: Random loses half its games and my rule reaches only 90.8%. And I check against the exact optimum, so “97–98%” is a measured gap, not a guess. A second check (<span class="m">final_checks.py</span>) computes each saved table's expected score exactly, with no dice: 87.48 vs 87.49 sampled for Expected SARSA, and the same for the others.</p>
+
+<h2>6. What the extra experiments showed</h2>
+<p>Each one changes <b>one</b> thing and keeps everything else the same (5 seeds, unless said otherwise). Q-learning was used as the test subject.</p>
+<table>
+<tr><th></th><th>What I changed</th><th>What happened</th><th>What it means</th></tr>
+<tr><td>7a</td><td>ε fixed at 0.05 instead of 1 → 0.05</td><td>reaches 90% of optimal after 2809 games instead of 11 927; same final score (86.56 vs 86.61)</td><td>less exploring = faster, but the policy is right in fewer states (61.8% vs 68.8%)</td></tr>
+<tr><td>7a</td><td>noise by day 0.2 → 0.5</td><td>86.74, same % of optimal</td><td>the agent learned to avoid digging next to the guard anyway</td></tr>
+<tr><td>7a</td><td>+20 bonus for meeting Faria</td><td>worse: 85.64, 1.58 lessons per game</td><td>a reward bonus for a useless action teaches a useless habit</td></tr>
+<tr><td>7b</td><td>compare learned values with true values</td><td>all learners are <b>below</b> the truth (Q-learning 75.3 vs 80.35 at the start)</td><td>values grow up from 0 slowly; Double Q had no over-optimism to fix (an honest negative)</td></tr>
+<tr><td>7c</td><td>games needed to reach 90%</td><td>Expected SARSA 10 980 · SARSA 11 123 · Double Q 11 274 · Q-learning 11 927</td><td>on-policy learners are slightly faster</td></tr>
+<tr><td>7d</td><td>α = 0.5 instead of 0.1 (3 seeds)</td><td>89.16 ± 0.03, almost the optimum 89.20</td><td>the main weakness is slow learning with small steps</td></tr>
+<tr><td>7e</td><td>guard comes more or less often (0.2–0.6), no retraining</td><td>98.1% → 96.1% of optimal, always 5.6–7.0 above my rule</td><td>the policy reacts to where the guard is, so it still works</td></tr>
+</table>
+<div class="two">
+<div><figure><img src="results/6_overestimation.png"><figcaption>Figure 4 (7b): the learned value of the start state rises from 0 but stays below the true 80.4.</figcaption></figure></div>
+<div><figure><img src="results/8_robustness.png"><figcaption>Figure 5 (7e): a changed guard without retraining. The learner falls slowly and stays far above the rule.</figcaption></figure></div>
+</div>
+
+<h2>7. Where the learners and the rule differ, and where the learners fail</h2>
+<figure><img src="results/B_key_states.png"><figcaption>Figure 6: Left (teacher's question 1): true values at tile 5 with the guard far. Right: a failure state, true values (green) vs what one learned table believes (orange).</figcaption></figure>
+<div class="two">
+<div>
+<h3>One state where they choose differently (teacher's Q1)</h3>
+<p>State: tile 5, guard far, suspicion 0, no lessons, Faria not met, day. <b>My rule: TALK</b> (meet Faria). <b>All 20 learned tables: DIG.</b> The exact values agree with the learners: DIG 90.86 &gt; TALK 89.03. <b>The trade-off:</b> TALK is an investment (lessons make digging 2× faster later), DIG is quick progress now. Here the investment costs 6 turns to save nothing (5 turns without it), so DIG wins by about 1.8 points.</p>
+</div>
+<div>
+<h3>Where the learners fail</h3>
+<p>Almost every “caught” game ends the same way: tile 8–9, guard near, suspicion 2, and the agent digs. With 10% noise at night, one more noise = caught:</p>
+<div class="f">Q*(DIG) = 0.9 · 99 + 0.1 · (−101) = 79.0
+<span class="ap">waiting is worth 96.0, so DIG is wrong</span></div>
+<p>Double Q (seed 2) believes DIG = 90.7 and HIDE = 52.7. <b>Why:</b> good agents rarely reach suspicion 2, so this row of the table was updated only a few times and its numbers are still far from the truth.</p>
+</div>
+</div>
+
+<h2>8. Refined since the Endterm: the 80-turn benchmark (teacher's Q2)</h2>
+<p><b>The mismatch:</b> value iteration maximised the <i>discounted</i> (γ = 0.99) return with no time limit, but my table reports the plain sum of rewards over at most 80 turns. <b>The fix:</b> solve the 80-turn problem directly by going backwards in time (<i>backward induction</i>), with γ = 1 and the number of turns left as part of the state:</p>
+<div class="f">V_80(s) = 0                                          (no turns left = no more points)
+Q_t(s,a) = Σ P(s'|s,a) · [ r + V_t+1(s') ]          (V = 0 after a real end)
+V_t(s)  = max over a of Q_t(s,a),   for t = 79, 78, ..., 0
+<span class="ap">result: V_0(start) = 89.2059 = the exact 80-turn value of the value-iteration policy (89.2059)</span></div>
+<p>So the benchmark I used was already the best possible for the 80-turn score. The two policies only differ when ≤ 10 turns are left (13 states at 10 left, 224 at 2 left), and a game lasts about 11 turns, so it never gets near turn 70.</p>
+
+<h2>9. Limitations and next steps</h2>
+<ul>
+<li><b>Tabular only:</b> one number per state and action. It works for 1260 states but would not scale to a big game; that would need a function (e.g. a neural network, DQN) instead of a table.</li>
+<li><b>Rare states stay badly learned</b> (section 7): the learners match the optimal action in only ~70% of states but still get 98% of the score, because the wrong states are rarely visited.</li>
+<li>My game, my numbers: a different noise level or Faria could make lessons worth it. Next steps: a larger α or more games (7d), and optimistic starting values so rare states get explored.</li>
+</ul>
+
+<h2>10. Contribution and AI use</h2>
+<p>Solo project: Aliyev Nurislam (24B030024). I designed the game and its rules, chose the experiments and the questions, and checked the results. <b>Claude Code (Anthropic)</b> was my main tool: following my instructions it wrote most of the code (environment, agents, training, plots, web app, checks), ran the experiments I asked for, and drafted the report and the slides. ChatGPT gave feedback on the web app design. Every number comes from the saved result files of real runs; the AI tools did not produce or change any result value. Live demo: <span class="m">make app</span> (all agents race on the same random events); backup video: <span class="m">demo/demo.mp4</span>.</p>
+
+</body>
+</html>
