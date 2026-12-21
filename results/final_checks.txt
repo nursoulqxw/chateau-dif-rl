@@ -1,0 +1,102 @@
+1) Re-evaluation of the saved Q-tables (1000 greedy test episodes per seed)
+   Q-learning         identical to results/eval_per_seed.csv: True
+   SARSA              identical to results/eval_per_seed.csv: True
+   Expected SARSA     identical to results/eval_per_seed.csv: True
+   Double Q-learning  identical to results/eval_per_seed.csv: True
+
+2) Exact expected 80-step return from the start state (no sampling)
+   agent                exact mean ± std   table (sampled)
+   Q-learning            86.59 ±  0.72         86.61
+   SARSA                 87.03 ±  0.30         87.10
+   Expected SARSA        87.48 ±  0.20         87.49
+   Double Q-learning     86.95 ±  0.24         86.85
+   Heuristic             80.21                 80.96
+   Optimal (VI)          89.21                 89.20
+
+3) Dynamic programming for the 80-step, undiscounted return
+   finite-horizon optimum V_0(start)          = 89.2059
+   discounted VI policy, exact 80-step value  = 89.2059
+   reachable states where the VI action is strictly worse, by steps left:
+      80 steps left: 0
+      40 steps left: 0
+      20 steps left: 0
+      10 steps left: 13
+       5 steps left: 57
+       2 steps left: 224
+       1 steps left: 162
+
+4) A state where the learned policies and the heuristic disagree
+   (5, 0, 0, 0, 0, 0)  tunnel= 5 guard=far  susp=0 know=0 faria=not met   day  
+      heuristic: Rule 3: the tunnel reached Faria's cell, so TALK to meet him.
+      learned (20 tables): DIG x20
+      Q* (discounted):     DIG 90.86  HIDE 88.70  TALK 89.03  SACK 88.70
+   (5, 0, 0, 1, 1, 0)  tunnel= 5 guard=far  susp=0 know=1 faria=alive     day  
+      heuristic: Rule 3: Faria is alive and I have fewer than 2 lessons, so TALK to learn.
+      learned (20 tables): DIG x19, TALK x1
+      Q* (discounted):     DIG 92.94  HIDE 90.88  TALK 92.98  SACK 90.88
+
+5) Test episodes that ended with the learner CAUGHT
+   Q-learning, seed 0, test episode 242:
+      tunnel= 7 guard=far  susp=2 know=0 faria=not met   night  -> TALK
+      tunnel= 7 guard=far  susp=2 know=0 faria=just died night  -> DIG
+      tunnel= 8 guard=near susp=2 know=0 faria=dead      night  -> DIG
+   Expected SARSA, seed 0, test episode 816:
+      tunnel= 7 guard=near susp=1 know=0 faria=not met   night  -> DIG
+      tunnel= 8 guard=far  susp=2 know=0 faria=not met   night  -> DIG
+      tunnel= 9 guard=near susp=2 know=0 faria=not met   night  -> DIG
+   Expected SARSA, seed 4, test episode 360:
+      tunnel= 7 guard=door susp=0 know=0 faria=not met   night  -> DIG
+      tunnel= 8 guard=far  susp=2 know=0 faria=not met   day    -> DIG
+      tunnel= 9 guard=near susp=2 know=0 faria=not met   night  -> DIG
+   Double Q-learning, seed 0, test episode 206:
+      tunnel= 7 guard=far  susp=2 know=0 faria=alive     day    -> DIG
+      tunnel= 8 guard=far  susp=2 know=0 faria=alive     night  -> DIG
+      tunnel= 9 guard=near susp=2 know=0 faria=alive     night  -> DIG
+   Double Q-learning, seed 0, test episode 352:
+      tunnel= 8 guard=near susp=2 know=0 faria=not met   night  -> TALK
+      tunnel= 8 guard=far  susp=2 know=0 faria=alive     night  -> DIG
+      tunnel= 9 guard=near susp=2 know=0 faria=alive     night  -> DIG
+   Double Q-learning, seed 0, test episode 385:
+      tunnel= 8 guard=door susp=2 know=0 faria=just died day    -> HIDE
+      tunnel= 8 guard=far  susp=2 know=0 faria=dead      day    -> DIG
+      tunnel= 9 guard=near susp=2 know=0 faria=dead      day    -> DIG
+   Double Q-learning, seed 0, test episode 471:
+      tunnel= 8 guard=near susp=2 know=0 faria=not met   day    -> TALK
+      tunnel= 8 guard=far  susp=2 know=0 faria=alive     day    -> DIG
+      tunnel= 9 guard=near susp=2 know=0 faria=alive     night  -> DIG
+   Double Q-learning, seed 0, test episode 750:
+      tunnel= 7 guard=far  susp=2 know=0 faria=alive     night  -> DIG
+      tunnel= 8 guard=far  susp=2 know=0 faria=alive     night  -> DIG
+      tunnel= 9 guard=near susp=2 know=0 faria=alive     night  -> DIG
+   Double Q-learning, seed 2, test episode 373:
+      tunnel= 7 guard=far  susp=2 know=0 faria=not met   day    -> DIG
+      tunnel= 8 guard=far  susp=2 know=0 faria=not met   night  -> DIG
+      tunnel= 9 guard=near susp=2 know=0 faria=not met   night  -> DIG
+   Double Q-learning, seed 2, test episode 541:
+      tunnel= 7 guard=far  susp=2 know=0 faria=not met   night  -> DIG
+      tunnel= 8 guard=far  susp=2 know=0 faria=not met   night  -> DIG
+      tunnel= 9 guard=near susp=2 know=0 faria=not met   night  -> DIG
+   Double Q-learning, seed 2, test episode 854:
+      tunnel= 7 guard=door susp=0 know=0 faria=not met   day    -> DIG
+      tunnel= 8 guard=far  susp=2 know=0 faria=not met   night  -> DIG
+      tunnel= 9 guard=near susp=2 know=0 faria=not met   night  -> DIG
+   Double Q-learning, seed 2, test episode 922:
+      tunnel= 7 guard=door susp=0 know=0 faria=not met   night  -> DIG
+      tunnel= 8 guard=far  susp=2 know=0 faria=not met   night  -> DIG
+      tunnel= 9 guard=near susp=2 know=0 faria=not met   night  -> DIG
+   Double Q-learning, seed 3, test episode 693:
+      tunnel= 6 guard=door susp=0 know=0 faria=not met   night  -> DIG
+      tunnel= 7 guard=far  susp=2 know=0 faria=not met   night  -> DIG
+      tunnel= 8 guard=near susp=2 know=0 faria=not met   night  -> DIG
+   Double Q-learning, seed 4, test episode 357:
+      tunnel= 7 guard=door susp=0 know=0 faria=not met   night  -> DIG
+      tunnel= 8 guard=far  susp=2 know=0 faria=not met   day    -> DIG
+      tunnel= 9 guard=near susp=2 know=0 faria=not met   night  -> DIG
+
+6) Formulas with real numbers
+   Q*((9, far, 0, 0, not met, day), DIG) = 99.00   (one dig -> tunnel 10 -> escape: -1 + 100 = 99, nothing after)
+   First Q-learning update of that pair, Q = 0, alpha = 0.1:  0 + 0.1 * (99 - 0) = 9.9
+   epsilon at episode     0 = 1.0 + 0.00 * (0.05 - 1.0) = 1.000
+   epsilon at episode  7000 = 1.0 + 0.50 * (0.05 - 1.0) = 0.525
+   epsilon at episode 14000 = 1.0 + 1.00 * (0.05 - 1.0) = 0.050
+   epsilon at episode 19999 = 1.0 + 1.00 * (0.05 - 1.0) = 0.050
