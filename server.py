@@ -48,6 +48,15 @@ QTABLE_DIR = os.path.join("results", "qtables")
 # Difficulty = how often the guard walks from far to near during the day.
 # All agents were trained on "normal" (0.4); easy / hard test robustness.
 DIFFICULTY = {"easy": 0.25, "normal": 0.4, "hard": 0.55}
+# Web-game races only: Faria dies more often (25% per turn instead of 5%), so
+# the jump can be shown in a live demo. Training, all saved results, the
+# report and the tournament below keep the original 5%.
+GAME_FARIA_DEATH = 0.25
+REPORT_FARIA_DEATH = 0.05
+# Also races only: a calmer guard (near -> door 25% instead of 50%) and
+# every noise is exactly +1 suspicion (at the door too, instead of +2), so
+# you are always caught on the 3rd noise.
+GAME_RULES = dict(p_faria_death=GAME_FARIA_DEATH, p_near_to_door=0.25, door_suspicion=1)
 
 # Policy id -> (label shown in the browser, kind, Q-table file or None)
 POLICIES = {
@@ -94,15 +103,16 @@ def load_qtable(filename):
 
 
 @lru_cache(maxsize=None)
-def optimal_Q(difficulty):
+def optimal_Q(difficulty, game=False):
     """Q* of value iteration for this difficulty (computed once, ~1 s).
-    The oracle knows the model, so it is re-planned for easy / hard."""
-    env = ChateauEnv(p_approach_day=DIFFICULTY[difficulty])
+    The oracle knows the model, so it is re-planned for easy / hard
+    and for the game's Faria-death chance."""
+    env = ChateauEnv(p_approach_day=DIFFICULTY[difficulty], **(GAME_RULES if game else {}))
     _, Q, _, _ = value_iteration(env)
     return Q
 
 
-def make_agent(policy, difficulty, seed):
+def make_agent(policy, difficulty, seed, game=False):
     """Agent object with act(state), or None for the human."""
     label, kind, filename = policy_info(policy)
     if kind == "lab":
@@ -113,7 +123,7 @@ def make_agent(policy, difficulty, seed):
             raise HTTPException(400, f"{label}: {MISSING_MSG}")
         return OptimalAgent(Q)          # greedy w.r.t. this Q-table
     if kind == "oracle":
-        return OptimalAgent(optimal_Q(difficulty))
+        return OptimalAgent(optimal_Q(difficulty, game))
     if policy == "heuristic":
         return CautiousHeuristicAgent()
     if policy == "greedy_digger":
@@ -123,7 +133,7 @@ def make_agent(policy, difficulty, seed):
     return None                         # human
 
 
-def action_values(policy, difficulty, state):
+def action_values(policy, difficulty, state, game=False):
     """Values of the 4 actions for the inspector panel, and their source.
     Policies without their own values show what Q-learning would think."""
     label, kind, filename = policy_info(policy)
@@ -133,7 +143,7 @@ def action_values(policy, difficulty, state):
     if kind == "table":
         return load_qtable(filename)[s].tolist(), f"learned Q(s,a) of {label}"
     if kind == "oracle":
-        return optimal_Q(difficulty)[s].tolist(), "exact Q*(s,a) from value iteration"
+        return optimal_Q(difficulty, game)[s].tolist(), "exact Q*(s,a) from value iteration"
     Q = load_qtable(POLICIES["qlearning"][2])
     if Q is None:
         return None, MISSING_MSG
@@ -146,8 +156,11 @@ def action_values(policy, difficulty, state):
 class Lane:
     def __init__(self, name, policy, seed, difficulty):
         self.name, self.policy = name, policy
-        self.agent = make_agent(policy, difficulty, seed)
-        self.env = ChateauEnv(p_approach_day=DIFFICULTY[difficulty], crn=True)
+        self.agent = make_agent(policy, difficulty, seed, game=True)
+        self.env = ChateauEnv(p_approach_day=DIFFICULTY[difficulty], crn=True,
+                              allow_back=(policy == "human"),     # only you can go back
+                              can_be_caught=(policy != "human"),  # you: suspicion stops at 2
+                              **GAME_RULES)   # only you can go back
         self.state = self.env.reset(seed=seed)
         self.total, self.steps = 0.0, 0
         self.last_action, self.last_reward = None, None
@@ -177,7 +190,7 @@ class Race:
         # the night, so it shows the shared guard / day-night state, even
         # after every prisoner has finished.
         self.world = ChateauEnv(p_approach_day=DIFFICULTY[difficulty], crn=True,
-                                max_steps=10**9)
+                                max_steps=10**9, **GAME_RULES)
         self.world_state = self.world.reset(seed=seed)
         self.turn = 0
         self.max_turns = self.lanes[0].env.max_steps
@@ -257,7 +270,7 @@ def explain(lane, difficulty, values):
 
 def lane_json(lane, difficulty):
     t, g, s, k, f, n = lane.state
-    values, source = action_values(lane.policy, difficulty, lane.state)
+    values, source = action_values(lane.policy, difficulty, lane.state, game=True)
     # The action the policy will choose next (only for deterministic ones).
     label, kind, _ = policy_info(lane.policy)
     next_action = None
@@ -334,7 +347,7 @@ class RaceRequest(BaseModel):
 
 
 class StepRequest(BaseModel):
-    human_action: int | None = None     # 0 DIG, 1 HIDE, 2 TALK, 3 SACK
+    human_action: int | None = None     # 0 MOVE, 1 HIDE, 2 TALK, 3 JUMP, 4 BACK (you only)
 
 
 class TournamentRequest(BaseModel):
@@ -358,6 +371,7 @@ def get_policies():
         "trained_on": "normal",
         "max_turns": ChateauEnv().max_steps,
         "actions": ACTION_NAMES,
+        "game_rules": GAME_RULES,   # races only; training and the report use the original rules
     }
 
 
@@ -376,8 +390,8 @@ def step_race(race_id: str, req: StepRequest):
     race = RACES.get(race_id)
     if race is None:
         raise HTTPException(404, "Race not found (the server was restarted?)")
-    if req.human_action is not None and req.human_action not in range(N_ACTIONS):
-        raise HTTPException(400, "human_action must be 0..3")
+    if req.human_action is not None and req.human_action not in range(N_ACTIONS + 1):
+        raise HTTPException(400, "human_action must be 0..4")
     with race.lock:                     # one turn at a time per race
         race.step(req.human_action)
         return {"id": race_id, **race.to_json()}

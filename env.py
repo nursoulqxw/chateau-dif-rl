@@ -45,7 +45,11 @@ import numpy as np
 DIG, HIDE, TALK, SACK = 0, 1, 2, 3
 ACTION_NAMES = ["DIG", "HIDE", "TALK", "SACK"]
 # Names shown in the web game and the final report: room by room, no sack.
-UI_ACTION_NAMES = ["MOVE", "HIDE", "TALK", "JUMP"]
+UI_ACTION_NAMES = ["MOVE", "HIDE", "TALK", "JUMP", "BACK"]
+# BACK (one room back) exists only for the human player of the web game
+# (ChateauEnv(allow_back=True)). The agents, training and all results use
+# the 4 actions above; N_ACTIONS stays 4.
+BACK = 4
 GUARD_NAMES = ["far", "near", "door"]
 FARIA_NAMES = ["not met", "alive", "just died", "dead"]
 
@@ -97,7 +101,8 @@ class ChateauEnv:
                  p_approach_day=0.4, p_approach_night=0.15,
                  p_near_to_door=0.5, p_faria_death=0.05, p_night_flip=0.2,
                  sack_base=0.3, sack_per_lesson=0.2,
-                 faria_bonus=0.0, max_steps=80, seed=None, crn=False):
+                 faria_bonus=0.0, max_steps=80, seed=None, crn=False, allow_back=False,
+                 door_suspicion=2, can_be_caught=True):
         self.noise_day = noise_day              # P(noise) digging, guard near, day
         self.noise_night = noise_night          # same at night
         self.p_approach_day = p_approach_day    # P(guard far -> near), day
@@ -109,6 +114,9 @@ class ChateauEnv:
         self.sack_per_lesson = sack_per_lesson
         self.faria_bonus = faria_bonus          # optional shaping, once when meeting Faria
         self.max_steps = max_steps
+        self.allow_back = allow_back            # web game only: the human may go 1 room back
+        self.door_suspicion = door_suspicion    # suspicion added by moving with the guard at the door
+        self.can_be_caught = can_be_caught      # web game only (your Dantes): False = suspicion stops at 2
 
         self.step_reward = -1.0
         self.escape_reward = 100.0
@@ -146,7 +154,7 @@ class ChateauEnv:
         """Sample one outcome of the exact model (transition_probs)."""
         if self.done:
             raise RuntimeError("Episode is over: call reset() first.")
-        if action not in range(N_ACTIONS):
+        if action not in range(N_ACTIONS) and not (action == BACK and self.allow_back):
             raise ValueError(f"Invalid action {action}")
 
         if self.crn:
@@ -241,6 +249,13 @@ class ChateauEnv:
         return [res[:4] for res in results]
 
     def _action_effects(self, state, action):
+        effects, stream = self._raw_effects(state, action)
+        if not self.can_be_caught:               # web game only: suspicion stops at 2, never caught
+            effects = [(p, t, min(s, CAUGHT_LEVEL - 1), k, f, rew, sack)
+                       for p, t, s, k, f, rew, sack in effects]
+        return effects, stream
+
+    def _raw_effects(self, state, action):
         """Step 1 of the model: the direct effect of the action, using the
         CURRENT (observed) state. Returns (effects, stream):
           effects = list of (prob, tunnel, suspicion, knowledge, faria, reward, sack)
@@ -258,7 +273,17 @@ class ChateauEnv:
                 return [(p_noise, new_t, suspicion + 1, knowledge, faria, r, None),
                         (1 - p_noise, new_t, suspicion, knowledge, faria, r, None)], "noise"
             if guard == 2:                         # at the door: surely heard
-                return [(1.0, new_t, suspicion + 2, knowledge, faria, r, None)], None
+                return [(1.0, new_t, suspicion + self.door_suspicion, knowledge, faria, r, None)], None
+            return [(1.0, new_t, suspicion, knowledge, faria, r, None)], None
+
+        if action == BACK:                         # web game only: 1 room back, same noise
+            new_t = max(0, tunnel - 1)               # rules as moving forward
+            if guard == 1:
+                p_noise = self.noise_night if night else self.noise_day
+                return [(p_noise, new_t, suspicion + 1, knowledge, faria, r, None),
+                        (1 - p_noise, new_t, suspicion, knowledge, faria, r, None)], "noise"
+            if guard == 2:
+                return [(1.0, new_t, suspicion + self.door_suspicion, knowledge, faria, r, None)], None
             return [(1.0, new_t, suspicion, knowledge, faria, r, None)], None
 
         if action == TALK:

@@ -7,7 +7,7 @@
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const ACTIONS = ["MOVE", "HIDE", "TALK", "JUMP"];
+const ACTIONS = ["MOVE", "HIDE", "TALK", "JUMP", "BACK"];   // BACK: only you, in the web game
 const KEYS = { d: 0, h: 1, t: 2, s: 3 };                 // human controls
 // Prisoner colors, always given out in this order (never cycled by rank).
 const PALETTE = ["#5b9cf5", "#f0a53a", "#e86a8a", "#4fc28b", "#b48af2", "#e6d36b"];
@@ -178,6 +178,10 @@ async function stepRace(humanAction) {
       animateChanges(before, race);
     }
     update();
+    const you = race.lanes.find((l) => l.policy === "human" && !l.outcome);
+    if (you && you.state.faria === "just died" && playing && isLive()) {
+      stopPlaying();                       // the jump chance lasts 1 turn: wait for you
+    }
     if (humanAction !== undefined && !race.waiting_for_human && !race.over) {
       setTimeout(() => { if (isLive()) startPlaying(); }, 0);   // your run ended: agents play on
     }
@@ -238,7 +242,7 @@ function startPlaying() {
 // a turn, your move is HIDE. While paused, it is played at once.
 function playerAct(a) {
   if (!race || race.over || !race.waiting_for_human || !isLive()) return false;
-  if (pending === 0 && a !== 0) return false;          // a DIG (door passed) is not undone
+  if ((pending === 0 || pending === 4) && a !== pending) return false;   // a door passed is not undone
   if (playing || busy) pending = a;
   else stepRace(a);
   showPending();
@@ -254,7 +258,7 @@ function playerKey(a) {
   if (i < 0) return;
   const st = race.lanes[i].state, v = vis[i];
   const say = (msg, color = "#ffd34d") => floatText(v.x, v.y - 30, msg, color);
-  if (v.crossed || pending === 0) { say("you already went through the door this turn", "#ff9b8f"); return; }
+  if (v.crossed || pending === 0 || pending === 4) { say("you already went through a door this turn", "#ff9b8f"); return; }
   if (a === 2) {
     if (st.faria === "not met" && st.tunnel < 5) say("TALK: nobody to talk to — Faria is in room 5", "#ff9b8f");
     else if (st.faria === "just died" || st.faria === "dead") say("TALK: Faria is dead", "#ff9b8f");
@@ -572,8 +576,8 @@ function recordTrail(a) {                             // footsteps
 // ---- you: walking with W A S D ----------------------------------------------
 // You can walk anywhere in your room. The door to the NEXT room of the route
 // glows; walking through it is your DIG for this turn (the environment only
-// knows "one room further"). You cannot walk back: the environment has no
-// action for that. Walls stop you; you slide along them.
+// knows "one room further"). The door you came in by (dashed) takes you one
+// room back (BACK, a web-game-only action). Walls stop you; you slide along them.
 const WALK_SPEED = 0.16;                               // pixels per millisecond at 1x (times the race speed)
 const DOOR_PULL = 90;                                  // how far beside a door you are still guided into it
 function isPlayer(lane) { return lane.policy === "human" && !lane.outcome && isLive(); }
@@ -590,8 +594,8 @@ function doorBox(i, k) {                               // the opening to progres
 // Walking into the wall next to the glowing door: slide along the wall
 // towards the door instead of standing still, so you do not have to line up
 // exactly with W / S or A / D first.
-function doorAssist(i, a, dx, dy, d) {
-  const dr = door(i, a.room);
+function doorAssist(i, a, dx, dy, d, k) {
+  const dr = door(i, k);
   const normal = dr.vertical ? dx : dy;                // your push towards the wall
   const toWall = dr.vertical ? dr.x - a.x : dr.y - a.y;
   const along = dr.vertical ? a.y - dr.y : a.x - dr.x; // how far beside the door you are
@@ -608,8 +612,10 @@ function playerWalk(i, a, dt) {
   if (!dx && !dy) return;
   const len = Math.hypot(dx, dy); dx /= len; dy /= len;
   const canGo = !a.crossed && a.room < 10 && race.waiting_for_human;
+  const canBack = !a.crossed && a.room > 0 && race.waiting_for_human;   // BACK: the door you came in by
   const ok = (p) => inBox(p, roomBox(i, a.room)) ||
-    (canGo && (inBox(p, doorBox(i, a.room)) || inBox(p, roomBox(i, a.room + 1))));
+    (canGo && (inBox(p, doorBox(i, a.room)) || inBox(p, roomBox(i, a.room + 1)))) ||
+    (canBack && (inBox(p, doorBox(i, a.room - 1)) || inBox(p, roomBox(i, a.room - 1))));
   if (!ok(a)) {                                        // put somewhere you cannot walk (e.g. by a turn
     const r = roomBox(i, a.room);                      // animation): step back onto your floor first,
     a.x = Math.min(r.x + r.w, Math.max(r.x, a.x));     // or every move would be refused and you freeze
@@ -618,7 +624,8 @@ function playerWalk(i, a, dt) {
   const d = WALK_SPEED * speed * dt;
   const tries = [{ x: a.x + dx * d, y: a.y + dy * d }];
   if (dx && dy) tries.push({ x: a.x + dx * d, y: a.y }, { x: a.x, y: a.y + dy * d });   // slide along a wall
-  if (canGo) { const p = doorAssist(i, a, dx, dy, d); if (p) tries.push(p); }        // guided to the door
+  if (canGo) { const p = doorAssist(i, a, dx, dy, d, a.room); if (p) tries.push(p); }        // guided to the door
+  if (canBack) { const p = doorAssist(i, a, dx, dy, d, a.room - 1); if (p) tries.push(p); }  // ... or the way back
   for (const p of tries) {
     if (!ok(p)) continue;                              // full move, else slide along a wall
     a.x = p.x; a.y = p.y;
@@ -626,6 +633,10 @@ function playerWalk(i, a, dt) {
       a.crossed = true; a.room += 1;                   // through the door: DIG
       dust(a.x, a.y);
       playerAct(0);
+    } else if (canBack && inBox(p, roomBox(i, a.room - 1)) && !inBox(p, roomBox(i, a.room))) {
+      a.crossed = true; a.room -= 1;                   // back through the door you came in by: BACK
+      dust(a.x, a.y);
+      playerAct(4);
     }
     return;
   }
@@ -682,12 +693,16 @@ function floatText(x, y, str, color) {
 const dust = (x, y) => burst(x, y, 14, "rgba(216,199,164,.9)", { speed: 0.06, life: 650, size: 4 });
 const splash = (x, y) => { burst(x, y, 26, "rgba(255,255,255,.95)", { speed: 0.12, life: 900, size: 3, gravity: 0.00035, up: 0.08 }); };
 
+// Suspicion to SHOW: a caught prisoner had 3 (the environment stores 2,
+// because the state only goes up to 2), so show 3 / 3.
+function susp(lane) { return lane.outcome === "caught" ? 3 : lane.state.suspicion; }
+
 // Compare two turns of one prisoner and start the matching effects.
 function effectsFor(before, after, i) {
   const a = vis[i], o = before.state, n = after.state;
-  if (n.suspicion > o.suspicion) {
+  if (susp(after) > susp(before)) {
     burst(a.x, a.y, 12, "rgba(220,50,40,.9)", { speed: 0.07, life: 600 });
-    floatText(a.x, a.y - 26, `! +${n.suspicion - o.suspicion} suspicion`, "#ff6b5e");
+    floatText(a.x, a.y - 26, `! +${susp(after) - susp(before)} suspicion`, "#ff6b5e");
   }
   if (n.knowledge > o.knowledge) {
     burst(a.x, a.y, 18, "rgba(255,210,80,.95)", { speed: 0.06, life: 900, size: 2.5, up: 0.03 });
@@ -956,7 +971,7 @@ function drawCell(ctx, turn, i) {
   text(ctx, lane.policy === "human" ? "you play" : lane.label, x0 + 8, y0 + 52, { size: 14, italic: true, color: "#3a2e20", maxW: W - 14 });
   for (let j = 0; j < 3; j++) {                                      // suspicion dots, lesson books
     ctx.beginPath(); ctx.arc(x0 + 14 + j * 12, y0 + 68, 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = j < lane.state.suspicion ? "#c83a30" : "rgba(0,0,0,.08)"; ctx.fill();
+    ctx.fillStyle = j < susp(lane) ? "#c83a30" : "rgba(0,0,0,.08)"; ctx.fill();
     ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.stroke();
     ctx.fillStyle = j < lane.state.knowledge ? "#c9952a" : "rgba(0,0,0,.08)";
     ctx.fillRect(x0 + 52 + j * 11, y0 + 62, 8, 12); ctx.strokeRect(x0 + 52 + j * 11, y0 + 62, 8, 12);
@@ -995,9 +1010,14 @@ function drawPlayerHelp(ctx, i, now) {
     ctx.fillStyle = `rgba(242,194,48,${glow})`; ctx.fillRect(b.x, b.y, b.w, b.h);
     ctx.strokeStyle = "#f2c230"; ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h);
   }
+  if (!a.crossed && a.room > 0) {                      // the way back: a dashed outline
+    const b = doorBox(i, a.room - 1);
+    ctx.setLineDash([4, 3]); ctx.strokeStyle = "rgba(242,194,48,.75)"; ctx.lineWidth = 1.5;
+    ctx.strokeRect(b.x, b.y, b.w, b.h); ctx.setLineDash([]);
+  }
   const st = race.lanes[i].state;
   let hint = null;
-  if (st.faria === "just died") hint = "Faria just died — press Q now to jump into the sea (only this turn!)";
+  if (st.faria === "just died") hint = "Faria just died — PAUSED: press Q to jump into the sea (or Space to go on)";
   else if (st.faria === "not met" && st.tunnel >= 5) hint = "You reached Faria — press E to meet him";
   else if (st.faria === "alive" && st.knowledge < 3) hint = "Faria is alive — press E for a lesson";
   if (hint) {
@@ -1007,7 +1027,7 @@ function drawPlayerHelp(ctx, i, now) {
     text(ctx, hint, 600, 749, { size: 17, italic: true, bold: true, align: "center", color: "#ffffff" });
   }
   ctx.font = `italic 600 15px ${SERIF}`;
-  const msg = "YOU: W A S D walk · glowing door = MOVE · E talk · Q jump · C hide · no move = HIDE";
+  const msg = "YOU: W A S D walk · glowing door = MOVE · dashed door = BACK · E talk · Q jump · C hide";
   const w = ctx.measureText(msg).width + 20;
   ctx.fillStyle = "rgba(20,20,30,.75)"; ctx.beginPath(); ctx.roundRect(600 - w / 2, 768, w, 26, 6); ctx.fill();
   text(ctx, msg, 600, 786, { size: 15, italic: true, bold: true, align: "center", color: "#f2c230" });
@@ -1172,7 +1192,7 @@ function renderInspector() {
   let html = `<dl>
     <dt>Progress</dt><dd>room ${s.tunnel} / ${lane.tunnel_goal}</dd>
     <dt>Guard</dt><dd>${s.guard}</dd>
-    <dt>Suspicion</dt><dd>${s.suspicion} / 3</dd>
+    <dt>Suspicion</dt><dd>${susp(lane)} / 3</dd>
     <dt>Knowledge</dt><dd>${s.knowledge} lesson${s.knowledge === 1 ? "" : "s"}</dd>
     <dt>Faria</dt><dd>${s.faria}</dd>
     <dt>Time</dt><dd>${s.night ? "night" : "day"}</dd>
@@ -1232,7 +1252,7 @@ function renderBoard() {
         <b>${dantes(lane.policy)}</b><span class="policy">${lane.policy === "human" ? "" : escapeHtml(lane.label)}</span></span></td>
       <td><div class="progress" title="${lane.state.tunnel}/10">
         <div style="width:${pct}%;background:${raceColors[i]}"></div></div></td>
-      <td title="suspicion ${lane.state.suspicion}/3">${pips(lane.state.suspicion, "red")}</td>
+      <td title="suspicion ${susp(lane)}/3">${pips(susp(lane), "red")}</td>
       <td title="${lane.state.knowledge} lessons">${pips(lane.state.knowledge, "gold")}</td>
       <td><span class="status ${cls}">${icon} ${text}</span></td>
       <td>${last}</td>
