@@ -337,19 +337,48 @@ V_t(s)  = max over a of Q_t(s,a),   for t = 79, 78, ..., 0
 <p><b>What this means:</b> the benchmark I used was already the best possible for the 80-turn score. The two only differ when 10 or fewer turns are left (13 states at 10 left, 224 at 2 left), and a game lasts about 11 turns, so it never gets near turn 70.</p>
 <p><b>Two separate checks, two different jobs:</b> backward induction checks the <b>referee</b> (the optimal benchmark); <span class="m">final_checks.py</span> (section 5.5) checks the <b>learners</b> (the saved tables really score what the report says).</p>
 
-<h2>9. Limitations and next steps</h2>
+<h2>9. Extra: DQN, a neural network instead of a table</h2>
+<p>The table has one box for every state and action. That does not scale to big games, so I also tried the usual next step: <b>DQN</b> (Deep Q-Network). There is no table. A small neural network takes the state and <b>calculates</b> the 4 Q-values:</p>
+<div class="f">state (6 numbers, as 27 on/off inputs)  →  64 neurons  →  64 neurons  →  4 Q-values (MOVE, HIDE, TALK, JUMP)</div>
+<p>It learns with the same Q-learning target, r + γ · max Q(s', ·), plus the two standard DQN tricks:</p>
 <ul>
-<li><b>Tabular only.</b> One number per state and action works for 1260 states, but a bigger game could have millions of states and the table would be too large. Next step (DQN): instead of storing every Q-value in a table, the agent learns a neural network that <b>calculates</b> the Q-values from the state. It needs far less memory and also gives sensible values for states it has never seen.</li>
+<li><b>Replay buffer:</b> it keeps the last 50 000 moves and learns from a random handful of old moves every turn, not only from the last move. Old experience is reused, and moves that follow each other do not all push the net the same way.</li>
+<li><b>Target network:</b> a frozen copy of the net gives the target and is updated only every 1000 steps. Otherwise the target would change with every update, like aiming at a moving goal.</li>
+</ul>
+<p>Everything else is the <b>same experiment</b> as for the tables: seeds 0–4, 20 000 training games, ε from 1.0 to 0.05, test on 1000 new games with ε = 0 (<span class="m">dqn.py</span>, plain numpy, about 3 minutes per seed).</p>
+<table>
+<tr><th></th><th>DQN</th><th>Best table (Expected SARSA)</th><th>Optimal</th></tr>
+<tr><td>Test return (mean ± std, 5 seeds)</td><td class="n"><b>88.18 ± 1.07</b></td><td class="n">87.49 ± 0.21</td><td class="n">89.20</td></tr>
+<tr><td>% of optimal</td><td class="n">98.9</td><td class="n">98.1</td><td class="n">100</td></tr>
+<tr><td>Caught / drowned</td><td class="n">0.3% / 0.1%</td><td class="n">0.04% / 0</td><td class="n">0 / 0</td></tr>
+<tr><td>Turns per game</td><td class="n">11.0</td><td class="n">12.4</td><td class="n">10.8</td></tr>
+<tr><td>States with the optimal action</td><td class="n">80.1%</td><td class="n">~70%</td><td class="n">100%</td></tr>
+<tr><td>Games to reach 90% of optimal</td><td class="n">13 055</td><td class="n">10 980</td><td class="n">–</td></tr>
+<tr><td>Belief about the start, Q(start) (true: 80.35)</td><td class="n">81.0 (a bit too high)</td><td class="n">below the truth</td><td class="n">80.35</td></tr>
+</table>
+<figure><img src="results/final_dqn.png"><figcaption>Figure 7: Training curves of DQN (red) and the four tables (mean ± std over 5 seeds). DQN starts slower but ends at the same level.</figcaption></figure>
+<p class="q">What it shows</p>
+<ul>
+<li><b>DQN plays best on average</b> (88.18, 98.9% of optimal) and wastes fewer turns (11.0, almost the optimal 10.8). On 4 of 5 seeds (88.03–89.17) it beats every one of the 20 table runs; seed 2 even matches the optimum (89.17).</li>
+<li><b>But it is less stable.</b> Its spread is 1.07, five times the 0.21 of Expected SARSA. On seed 1 it got only 86.42 and was caught in 1.3% of games, worse than most tables. So with 5 seeds, I can say it is <b>as good or slightly better</b>, not clearly better.</li>
+<li><b>Why it knows more states (80% vs 70%):</b> a table only learns a box when it visits it. The net <b>generalises</b>: what it learns in one state also changes similar states (same room, other suspicion), so rare states get sensible values too. This is exactly the weakness of the tables from section 7.2.</li>
+<li><b>Why it starts slower:</b> the net must first learn useful features from zero, and every update also moves other states' values. Early on this makes learning shaky (the dip around game 5000 in Figure 7).</li>
+<li><b>It overestimates a little,</b> unlike the tables: 81.0 believed vs 80.35 true at the start (+1.5 on average over all states). This is the "max of noisy guesses is too high" problem from section 3.3; the tables never showed it because their values were still below the truth. Double DQN (the same idea as Double Q, with two nets) would be the fix.</li>
+</ul>
+
+<h2>10. Limitations and next steps</h2>
+<ul>
+<li><b>Tables do not scale.</b> One number per state and action works for 1260 states, but a bigger game could have millions. DQN (section 9) solves this and even learned more states correctly, but it was less stable over seeds and it is slower to train. Next steps: more seeds for DQN, and Double DQN against its small overestimation.</li>
 <li><b>Rare states stay badly learned</b> (section 7.2): ~70% of states right, but ~98% of the score. Next step: a larger α or more games (6.6), and optimistic starting values so rare states get explored.</li>
 <li><b>My game, my numbers.</b> A different noise level, guard or Faria could make lessons worth it. The findings are about this game, not every game.</li>
 </ul>
 
-<h2>10. Contribution and AI use</h2>
+<h2>11. Contribution and AI use</h2>
 <p><b>Solo project:</b> Aliyev Nurislam (24B030024). I designed the game and its rules, chose the questions, the algorithms and the experiments, decided what to compare, and checked the results.</p>
-<p><b>Claude Code (Anthropic)</b> was my main tool. Following my instructions it wrote most of the code (environment, agents, training, plots, web app, checks), ran the experiments I asked for, and drafted the report and the slides. ChatGPT gave feedback on the web app design. <b>Every number comes from the saved result files of real runs; the AI tools did not produce or change any result value.</b></p>
+<p><b>Claude Code (Anthropic)</b> was my main tool. Following my instructions it wrote most of the code (environment, agents, DQN, training, plots, web app, checks), ran the experiments I asked for, and drafted the report and the slides. ChatGPT gave feedback on the web app design. <b>Every number comes from the saved result files of real runs; the AI tools did not produce or change any result value.</b></p>
 <p><b>Live demo:</b> <span class="m">make app</span>, then open <span class="m">http://127.0.0.1:8000</span>: all agents race in the same prison with the same random events. Backup video: <span class="m">demo/demo.mp4</span>. Checks: <span class="m">make checks</span>, <span class="m">make final-checks</span>.</p>
 
 <h2>Conclusion</h2>
-<p>Tabular RL found a better escape strategy than the heuristic in a small random game. Expected SARSA scored <b>87.49 ± 0.21</b>, <b>98.1%</b> of the best possible play, and all four learners beat the heuristic on all five seeds. The learners discovered that Faria's lessons cost time and the jump is never worth the risk, things my intuition got wrong. Their main weakness is rare dangerous states, which they see too seldom to learn well; and a table does not scale to large games. Backward induction and the exact check of the saved tables confirm that the benchmark and the reported numbers are right.</p>
+<p>Tabular RL found a better escape strategy than the heuristic in a small random game. Expected SARSA scored <b>87.49 ± 0.21</b>, <b>98.1%</b> of the best possible play, and all four learners beat the heuristic on all five seeds. The learners discovered that Faria's lessons cost time and the jump is never worth the risk, things my intuition got wrong. Their main weakness is rare dangerous states, which they see too seldom to learn well; and a table does not scale to large games. A DQN (a neural network instead of a table) reached 88.18 ± 1.07, as good or slightly better and right in more states, but less stable over seeds. Backward induction and the exact check of the saved tables confirm that the benchmark and the reported numbers are right.</p>
 </body>
 </html>
