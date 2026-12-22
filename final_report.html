@@ -339,7 +339,7 @@ V_t(s)  = max over a of Q_t(s,a),   for t = 79, 78, ..., 0
 
 <h2>9. Limitations and next steps</h2>
 <ul>
-<li><b>Tabular only.</b> One number per state and action works for 1260 states, but a bigger game could have millions of states and the table would be too large. Next step: let a neural network guess the Q-values instead of a table (DQN).</li>
+<li><b>Tabular only.</b> One number per state and action works for 1260 states, but a bigger game could have millions of states and the table would be too large. Next step (DQN): instead of storing every Q-value in a table, the agent learns a neural network that <b>calculates</b> the Q-values from the state. It needs far less memory and also gives sensible values for states it has never seen.</li>
 <li><b>Rare states stay badly learned</b> (section 7.2): ~70% of states right, but ~98% of the score. Next step: a larger α or more games (6.6), and optimistic starting values so rare states get explored.</li>
 <li><b>My game, my numbers.</b> A different noise level, guard or Faria could make lessons worth it. The findings are about this game, not every game.</li>
 </ul>

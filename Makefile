@@ -2,7 +2,7 @@
 # Everything runs through uv (it installs Python and the dependencies).
 
 .DEFAULT_GOAL := help
-.PHONY: help install app demo checks final-checks server-check plots tournament train robustness clean
+.PHONY: dqn help install app demo checks final-checks server-check plots tournament train robustness clean
 
 help:            ## show this list
 	@grep -E "^[a-z-]+:.*## " $(MAKEFILE_LIST) | awk -F ":.*## " '{printf "  make %-14s %s\n", $$1, $$2}'
@@ -39,6 +39,10 @@ train:           ## retrain everything (~2 min). OVERWRITES results/: make train
 robustness:      ## sensitivity + robustness experiments (~2 min). OVERWRITES results/: CONFIRM=1
 	@test "$(CONFIRM)" = "1" || { echo "This overwrites results/. Run: make robustness CONFIRM=1"; exit 1; }
 	uv run python robustness.py
+
+dqn:             ## train + test DQN, 5 seeds (~30 min) -> results/dqn_*.csv (new files only)
+	uv run python dqn.py
+	uv run python dqn_figure.py
 
 clean:           ## remove Python caches
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
