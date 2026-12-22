@@ -44,6 +44,8 @@ import numpy as np
 # ----------------------------------------------------------------------------
 DIG, HIDE, TALK, SACK = 0, 1, 2, 3
 ACTION_NAMES = ["DIG", "HIDE", "TALK", "SACK"]
+# Names shown in the web game and the final report: room by room, no sack.
+UI_ACTION_NAMES = ["MOVE", "HIDE", "TALK", "JUMP"]
 GUARD_NAMES = ["far", "near", "door"]
 FARIA_NAMES = ["not met", "alive", "just died", "dead"]
 

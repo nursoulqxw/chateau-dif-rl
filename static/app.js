@@ -7,7 +7,7 @@
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const ACTIONS = ["DIG", "HIDE", "TALK", "SACK"];
+const ACTIONS = ["MOVE", "HIDE", "TALK", "JUMP"];
 const KEYS = { d: 0, h: 1, t: 2, s: 3 };                 // human controls
 // Prisoner colors, always given out in this order (never cycled by rank).
 const PALETTE = ["#5b9cf5", "#f0a53a", "#e86a8a", "#4fc28b", "#b48af2", "#e6d36b"];
@@ -16,7 +16,7 @@ const DEFAULT_LINEUP = ["qlearning", "sarsa", "expected_sarsa", "double_q", "gre
 const STATUS = {   // outcome -> [icon, text, css class]; icon + word, not color alone
   null:           ["…", "escaping", "neutral"],
   escaped_tunnel: ["✓", "escaped through the sea gate", "good"],
-  escaped_sack:   ["✓", "escaped by sack", "good"],
+  escaped_sack:   ["✓", "escaped by jumping", "good"],
   drowned:        ["✗", "drowned", "bad"],
   caught:         ["✗", "caught", "bad"],
   timeout:        ["⧗", "timeout", "neutral"],
@@ -261,8 +261,8 @@ function playerKey(a) {
     else if (st.faria === "alive" && st.knowledge >= 3) say("TALK: Faria has nothing more to teach", "#ff9b8f");
     else say(st.faria === "not met" ? "TALK: you will meet Faria" : "TALK: a lesson from Faria");
   } else if (a === 3) {
-    if (st.faria !== "just died") { say("SACK: only in the turn right after Faria dies", "#ff9b8f"); return; }
-    say("SACK: into the burial sack!");
+    if (st.faria !== "just died") { say("JUMP: only in the turn right after Faria dies", "#ff9b8f"); return; }
+    say("JUMP: into the sea!");
   } else say("HIDE: you lie low this turn");
   const useful = a !== 2 || (st.faria === "not met" && st.tunnel >= 5) || (st.faria === "alive" && st.knowledge < 3);
   if (useful) playerAct(a);                             // a useless TALK is not sent
@@ -457,7 +457,7 @@ function cellX(i) { return CELLS.x + i * CELLS.w; }
 function routeRect(k) { const [c, r] = prison.route[k - 2]; return gridRect(c, r); }
 function inner(i, k) {                                 // the free floor of progress k for prisoner i
   if (k === 0) return { x: cellX(i) + 14, y: CELLS.y + 84, w: 56, h: 66 };
-  if (k === 1) return { x: CORR.x + 16, y: CORR.y + 10, w: CORR.w - 32, h: CORR.h - 20 };
+  if (k === 1) return { x: CORR.x + 16, y: CORR.y + 13, w: CORR.w - 32, h: CORR.h - 26 };   // inside roomBox (12 px from the walls)
   const r = routeRect(k);
   return { x: r.x + 22, y: r.y + 34, w: r.w - 44, h: r.h - 52 };
 }
@@ -610,6 +610,11 @@ function playerWalk(i, a, dt) {
   const canGo = !a.crossed && a.room < 10 && race.waiting_for_human;
   const ok = (p) => inBox(p, roomBox(i, a.room)) ||
     (canGo && (inBox(p, doorBox(i, a.room)) || inBox(p, roomBox(i, a.room + 1))));
+  if (!ok(a)) {                                        // put somewhere you cannot walk (e.g. by a turn
+    const r = roomBox(i, a.room);                      // animation): step back onto your floor first,
+    a.x = Math.min(r.x + r.w, Math.max(r.x, a.x));     // or every move would be refused and you freeze
+    a.y = Math.min(r.y + r.h, Math.max(r.y, a.y));
+  }
   const d = WALK_SPEED * speed * dt;
   const tries = [{ x: a.x + dx * d, y: a.y + dy * d }];
   if (dx && dy) tries.push({ x: a.x + dx * d, y: a.y }, { x: a.x, y: a.y + dy * d });   // slide along a wall
@@ -992,7 +997,7 @@ function drawPlayerHelp(ctx, i, now) {
   }
   const st = race.lanes[i].state;
   let hint = null;
-  if (st.faria === "just died") hint = "Faria just died — press Q now for the sack (only this turn!)";
+  if (st.faria === "just died") hint = "Faria just died — press Q now to jump into the sea (only this turn!)";
   else if (st.faria === "not met" && st.tunnel >= 5) hint = "You reached Faria — press E to meet him";
   else if (st.faria === "alive" && st.knowledge < 3) hint = "Faria is alive — press E for a lesson";
   if (hint) {
@@ -1002,7 +1007,7 @@ function drawPlayerHelp(ctx, i, now) {
     text(ctx, hint, 600, 749, { size: 17, italic: true, bold: true, align: "center", color: "#ffffff" });
   }
   ctx.font = `italic 600 15px ${SERIF}`;
-  const msg = "YOU: W A S D walk · glowing door = DIG · E talk · Q sack · C hide · no move = HIDE";
+  const msg = "YOU: W A S D walk · glowing door = MOVE · E talk · Q jump · C hide · no move = HIDE";
   const w = ctx.measureText(msg).width + 20;
   ctx.fillStyle = "rgba(20,20,30,.75)"; ctx.beginPath(); ctx.roundRect(600 - w / 2, 768, w, 26, 6); ctx.fill();
   text(ctx, msg, 600, 786, { size: 15, italic: true, bold: true, align: "center", color: "#f2c230" });
@@ -1021,15 +1026,15 @@ function drawTrail(ctx, i) {                           // fading footsteps
 
 function drawDantes(ctx, lane, i, now) {
   const a = vis[i], color = raceColors[i], out = lane.outcome;
-  if (a.mode === "sack") {                             // the sack flies over the wall
+  if (a.mode === "sack") {                             // JUMP: Dantès leaps over the wall into the sea
     const from = { x: routeRect(5).x + 90, y: routeRect(5).y + 56 }, to = a.sackTo;
     const f = (now - a.sack0) / 1400;
     if (f < 0.6) {
       const g = f / 0.6, s = 1 + Math.sin(g * Math.PI) * 0.9;
       const x = lerp(from.x, to.x, g), y = lerp(from.y, to.y, g);
       ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(x + 8 * s, y + 8 * s, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#e8e4d8"; ctx.strokeStyle = INK; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.ellipse(x, y, 11 * s, 5 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = color; ctx.strokeStyle = INK; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(x, y, 7 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       return;
     }
     const g = Math.min(1, (f - 0.6) / 0.4);
@@ -1127,8 +1132,8 @@ function mapClick(e) {
 // Chronicle: what happened in each turn, compared with the turn before.
 // (Only describes the server's snapshots; nothing is computed here.)
 // ---------------------------------------------------------------------------
-const OUTCOME_TEXT = { escaped_tunnel: "escapes through the sea gate", escaped_sack: "escapes in the sack",
-                       drowned: "drowns in the sack", caught: "is caught", timeout: "runs out of time" };
+const OUTCOME_TEXT = { escaped_tunnel: "escapes through the sea gate", escaped_sack: "escapes by jumping into the sea",
+                       drowned: "drowns after the jump", caught: "is caught", timeout: "runs out of time" };
 
 function chronicleEntry(k) {
   const a = history[k - 1], b = history[k], world = [], notes = [];

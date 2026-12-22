@@ -51,11 +51,11 @@
         </div>
         <div class="controls human" id="human-controls" hidden>
           <span class="yourmove">You:</span>
-          <span class="keyhelp"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · through the glowing door = Dig</span>
-          <button data-a="0">Dig</button>
+          <span class="keyhelp"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · through the glowing door = Move</span>
+          <button data-a="0">Move</button>
           <button data-a="1"><kbd>C</kbd> Hide</button>
           <button data-a="2"><kbd>E</kbd> Talk</button>
-          <button data-a="3"><kbd>Q</kbd> Sack</button>
+          <button data-a="3"><kbd>Q</kbd> Jump</button>
           <span id="pending" class="pending"></span>
         </div>
         <figure class="mapwrap">
@@ -98,7 +98,7 @@
         <p class="note">Changes apply when you press <b>Start escape</b>.</p>
         <p class="note">The agents do <b>not</b> learn during the race: they play greedily with
           Q-tables trained before (training seed 0). Not every action is useful — under these
-          rules the optimal policy never uses the sack and almost never takes lessons.</p>
+          rules the optimal policy never jumps and almost never takes lessons.</p>
         <p class="panel-label">Guard</p>
         <div class="field">Difficulty
           <div class="segmented" id="difficulty">
@@ -175,7 +175,7 @@
       <p class="note legend">All Dantès are in one prison with one guard. Every <b>Start escape</b> builds
           a new prison: the route of 10 rooms from the cells to the sea gate (red numbers) is random each time,
           and the figures walk it in real time. The room number is exactly the progress the agents see
-          (<i>tunnel</i>, 0–10, in the environment and the report); one DIG = one room further, HIDE = slip
+          (<i>tunnel</i>, 0–10, in the environment and the report); one MOVE = one room further, HIDE = slip
           into a corner. Room 5 is Faria's cell: every Dantès has his own Faria there (ringed in his color).
           Red dots = suspicion, gold books = lessons. The random building is only a drawing; the decisions
           and random events come from the Python environment.</p>
@@ -270,7 +270,7 @@
     <!-- IV. Appendices -->
     <section class="appendix">
       <h3 class="rule-head"><span>Appendix A · What the pupil learned</span></h3>
-      <p class="note">His greedy action in every (guard, tunnel) square, next to the optimal action from
+      <p class="note">His greedy action in every (guard, room) square, next to the optimal action from
         value iteration. A red border marks a different choice.</p>
       <div class="policy-controls">
         <label>Pupil <select id="pm-model"></select></label>
@@ -306,7 +306,7 @@
     <blockquote class="epigraph">“All human wisdom is contained in these two words:
       <em>Wait and Hope.</em>”<cite>— Alexandre Dumas, <i>The Count of Monte Cristo</i></cite></blockquote>
     <p class="note">Rules: <code>env.py</code> (Python) — this page only draws what the server sends.<br>
-      Keys: Space play/pause · N step · ← / → back / forward in time · W A S D walk · E talk · Q sack · C hide.</p>
+      Keys: Space play/pause · N step · ← / → back / forward in time · W A S D walk · E talk · Q jump · C hide.</p>
   </footer>
 
   <script src="/static/app.js?v=topbar2"></script>

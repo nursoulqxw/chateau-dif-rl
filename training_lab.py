@@ -25,7 +25,7 @@ import numpy as np
 from agents import (AlwaysDigAgent, CautiousHeuristicAgent, DoubleQLearningAgent,
                     ExpectedSARSAAgent, OptimalAgent, QLearningAgent, RandomAgent,
                     SARSAAgent, policy_agreement, value_iteration)
-from env import (ACTION_NAMES, FARIA_NAMES, GUARD_NAMES, START_STATE, ChateauEnv,
+from env import (UI_ACTION_NAMES as ACTION_NAMES, FARIA_NAMES, GUARD_NAMES, START_STATE, ChateauEnv,
                  encode, reachable_states)
 from train import CONFIG, episodes_to_level, evaluate, overestimation
 

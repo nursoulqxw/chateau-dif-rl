@@ -33,8 +33,8 @@ const school = {       // the Interlude card on the escape tab
 // Outcome colours. Each line also gets its own dash pattern and an end label,
 // so the outcome never depends on colour alone.
 const OUTCOMES = [
-  { key: "escaped_tunnel", label: "escaped (tunnel)", short: "tunnel", color: "#3f8f52", dash: [] },
-  { key: "escaped_sack", label: "escaped (sack)", short: "sack", color: "#c99a2e", dash: [8, 4] },
+  { key: "escaped_tunnel", label: "escaped (sea gate)", short: "sea gate", color: "#3f8f52", dash: [] },
+  { key: "escaped_sack", label: "escaped (jump)", short: "jump", color: "#c99a2e", dash: [8, 4] },
   { key: "drowned", label: "drowned", short: "drowned", color: "#3f78c4", dash: [2, 4] },
   { key: "caught", label: "caught", short: "caught", color: "#c0392b", dash: [10, 4, 2, 4] },
   { key: "timeout", label: "timeout", short: "timeout", color: "#8a7a64", dash: [1, 3] },
@@ -255,7 +255,7 @@ function renderStats() {
     ledgerRow("Greedy return", fmt(s.return), `optimal policy: ${fmt(s.optimal_return)}`),
     ledgerRow("% of optimal", fmt(s.pct_optimal, 1) + "%", "greedy return / optimal return"),
     ledgerRow("Policy agreement", fmt(s.agreement, 1) + "%", "same action as Q* on reachable states"),
-    ledgerRow("Escaped", fmt(s.escaped, 1) + "%", `tunnel ${fmt(s.escaped_tunnel, 1)}% · sack ${fmt(s.escaped_sack, 1)}%`),
+    ledgerRow("Escaped", fmt(s.escaped, 1) + "%", `sea gate ${fmt(s.escaped_tunnel, 1)}% · jump ${fmt(s.escaped_sack, 1)}%`),
     ledgerRow("Caught", fmt(s.caught, 1) + "%", `drowned ${fmt(s.drowned, 1)}% · timeout ${fmt(s.timeout, 1)}%`),
     ledgerRow("Steps per episode", fmt(s.steps, 1), `lessons learned ${fmt(s.lessons, 2)} / 3`),
     ledgerRow("Episodes to 90%", to90, `moving average of ${s.window} episodes`),
@@ -465,7 +465,7 @@ function drawChart() {
 // ---------------------------------------------------------------------------
 // Policy map: greedy action of a model vs the optimal policy
 // ---------------------------------------------------------------------------
-const ACTION_COLORS = { DIG: "#c9a86a", HIDE: "#8fb3c9", TALK: "#b9a0d0", SACK: "#9cc49a" };
+const ACTION_COLORS = { MOVE: "#c9a86a", HIDE: "#8fb3c9", TALK: "#b9a0d0", JUMP: "#9cc49a" };
 
 function renderPolicyModels() {
   const select = $("pm-model");
@@ -491,7 +491,7 @@ async function loadPolicyMap() {
   let data;
   try { data = await api(`/api/lab/policy?${params}`); } catch (err) { showError(err.message); return; }
   let agree = 0, total = 0;
-  const head = `<tr><th>guard \\ tunnel</th>${data.rows[0].cells.map((c) => `<th>${c.tunnel}</th>`).join("")}</tr>`;
+  const head = `<tr><th>guard \\ room</th>${data.rows[0].cells.map((c) => `<th>${c.tunnel}</th>`).join("")}</tr>`;
   const body = data.rows.map((row) => `<tr><th>${row.guard}</th>${row.cells.map((c) => {
     const act = c.action || c.optimal[0];
     const ok = !c.action || c.optimal.includes(c.action);
@@ -622,7 +622,7 @@ function renderSchoolResult() {
   const m = school.model;
   if (!race || race.id !== school.raceId || !m) return;
   const rows = race.lanes.map((lane, i) => {
-    const short = { null: "… escaping", escaped_tunnel: "✓ sea gate", escaped_sack: "✓ sack",
+    const short = { null: "… escaping", escaped_tunnel: "✓ sea gate", escaped_sack: "✓ jump",
       drowned: "✗ drowned", caught: "✗ caught", timeout: "⧗ timeout" }[lane.outcome];
     const tail = lane.outcome ? ` · ${lane.steps} turns · ${lane.total >= 0 ? "+" : ""}${lane.total}` : "";
     const t = m.snapshot_stats[i];             // the same snapshot on 1000 test episodes

@@ -39,7 +39,7 @@ from pydantic import BaseModel
 
 from agents import (AlwaysDigAgent, CautiousHeuristicAgent, OptimalAgent,
                     RandomAgent, value_iteration)
-from env import (ACTION_NAMES, FARIA_NAMES, GUARD_NAMES, HIDE, N_ACTIONS,
+from env import (UI_ACTION_NAMES as ACTION_NAMES, FARIA_NAMES, GUARD_NAMES, HIDE, N_ACTIONS,
                  TUNNEL_GOAL, ChateauEnv, encode)
 import training_lab as lab
 
@@ -57,7 +57,7 @@ POLICIES = {
     "double_q":       ("Double Q-learning",     "table", "Double_Q-learning_seed0.npy"),
     "optimal":        ("Optimal (VI oracle)",   "oracle", None),
     "heuristic":      ("Cautious heuristic",    "rule", None),
-    "greedy_digger":  ("Greedy digger",         "rule", None),
+    "greedy_digger":  ("Greedy mover",         "rule", None),
     "random":         ("Random",                "rule", None),
     "human":          ("Human",                 "human", None),
 }
@@ -213,6 +213,14 @@ class Race:
         }
 
 
+def ui_text(s):
+    """The heuristic's own sentences use the code names; show the game names."""
+    for a, b in (("DIG", "MOVE"), ("SACK", "JUMP"), ("digging", "moving"),
+                 ("the tunnel reached Faria's cell", "I reached Faria's cell")):
+        s = s.replace(a, b)
+    return s
+
+
 def explain(lane, difficulty, values):
     """Plain-English reason for the next action, built from the real values
     or the real rule (shown under "Why this decision?" in the inspector)."""
@@ -224,9 +232,9 @@ def explain(lane, difficulty, values):
     if lane.policy == "random":
         return "Random has no values and no rule: each action has probability 1/4."
     if lane.policy == "greedy_digger":
-        return "The greedy digger always DIGs. It never looks at the guard."
+        return "The greedy mover always MOVEs. It never looks at the guard."
     if lane.policy == "heuristic":
-        return lane.agent.rule(lane.state)[1]
+        return ui_text(lane.agent.rule(lane.state)[1])
     order = sorted(range(N_ACTIONS), key=lambda a: -values[a])
     best, second = order[0], order[1]
     gap = values[best] - values[second]
