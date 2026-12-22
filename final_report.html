@@ -43,21 +43,22 @@ Code: <span class="m">chateau-dif-rl/</span> · every number below is read from 
 
 <h2>1. Question and answer</h2>
 <p><b>Can tabular RL agents, which learn only by playing, escape better than a rule I wrote by hand, and how close do they get to the best possible play?</b></p>
-<p><b>Answer: yes.</b> The best learner (Expected SARSA) scores <b>87.49 ± 0.21</b> points per game. The hand-written rule scores <b>80.96 ± 1.14</b>. The best possible score, computed exactly, is <b>89.20</b>. All 4 learners beat the rule on every one of the 5 seeds. The gap (+6.5) is about 6× the rule's spread between seeds, so it is not luck. The learners reach 97–98% of the best score. They are not perfect: they wait a few turns too long, and in rare dangerous states they still dig and get caught (at most 0.22% of games).</p>
+<p><b>Answer: yes.</b> The best learner (Expected SARSA) scores <b>87.49 ± 0.21</b> points per game. The hand-written rule scores <b>80.96 ± 1.14</b>. The best possible score, computed exactly, is <b>89.20</b>. All 4 learners beat the rule on every one of the 5 seeds. The gap (+6.5) is about 6× the rule's spread between seeds, so it is not luck. The learners reach 97–98% of the best score. They are not perfect: they wait a few turns too long, and in rare dangerous states they still move and get caught (at most 0.22% of games).</p>
 
 <h2>2. The game, as an RL problem (the MDP)</h2>
-<p>The prisoner Dantès digs a 10-tile tunnel out of his cell. A guard walks the corridor. Digging while the guard is near can make noise, and noise raises suspicion. At suspicion 3 he is caught. At tile 5 he can meet the old prisoner Faria, who can give lessons (2 lessons = dig twice as fast). Faria can die; on that one turn Dantès can hide in the burial sack and be thrown into the sea, which is a gamble: escape or drown.</p>
+<p>The prisoner Dantès escapes room by room: from his cell (room 0) through the rooms of the prison to the sea gate (room 10), where he is free. A guard walks the corridor. Moving while the guard is near can make noise, and noise raises suspicion. At suspicion 3 he is caught. Room 5 is Faria's cell: there he can meet the old prisoner Faria, who can give lessons (2 lessons = he knows the shortcuts and moves 2 rooms per turn). Faria can die; on that one turn the guards are busy, and Dantès can jump from the wall into the sea, which is a gamble: escape or drown.</p>
 <table>
 <tr><th>Part</th><th>What it is in my game</th></tr>
-<tr><td><b>State</b> (what the agent sees)</td><td>6 numbers: tunnel 0–10 · guard far/near/door · suspicion 0–2 · lessons 0–3 · Faria (not met / alive / just died / dead) · day/night. 3168 combinations, 1260 can really happen.</td></tr>
-<tr><td><b>Actions</b></td><td>DIG (+1 tile, +2 with 2 lessons) · HIDE (nothing, always safe) · TALK (meet Faria / take a lesson) · SACK (only on the turn Faria dies).</td></tr>
+<tr><td><b>State</b> (what the agent sees)</td><td>6 numbers: room 0–10 · guard far/near/door · suspicion 0–2 · lessons 0–3 · Faria (not met / alive / just died / dead) · day/night. 3168 combinations, 1260 can really happen.</td></tr>
+<tr><td><b>Actions</b></td><td>MOVE (+1 room, +2 with 2 lessons) · HIDE (nothing, always safe) · TALK (meet Faria / take a lesson) · JUMP into the sea (only on the turn Faria dies).</td></tr>
 <tr><td><b>Reward</b></td><td>−1 every turn (time costs) · +100 escape · −100 caught or drowned. So the escape turn gives −1 + 100 = +99.</td></tr>
 <tr><td><b>End</b></td><td>escape, caught or drowned (a real end) · or 80 turns pass (a time limit, not a real end).</td></tr>
-<tr><td><b>Random parts</b></td><td>guard moves, noise (20% by day, 10% at night when the guard is near), day/night switch, Faria's death (5% per turn), the sack (escape chance 0.3 + 0.2·lessons).</td></tr>
+<tr><td><b>Random parts</b></td><td>guard moves, noise (20% by day, 10% at night when the guard is near), day/night switch, Faria's death (5% per turn), the jump (survival chance 0.3 + 0.2·lessons).</td></tr>
 </table>
+<p style="font-size:0.9em;color:#555">Names in the code (<span class="m">env.py</span>): room = <span class="m">tunnel</span>, MOVE = <span class="m">DIG</span>, JUMP = <span class="m">SACK</span>.</p>
 <p>The score of one game is the <b>return</b>, the sum of all rewards:</p>
 <div class="f">G = r1 + r2 + ... + rT
-<span class="ap">best case, 10 digs:  9 turns × (−1) + last turn (−1 + 100) = −9 + 99 = +90</span></div>
+<span class="ap">best case, 10 moves:  9 turns × (−1) + last turn (−1 + 100) = −9 + 99 = +90</span></div>
 <p><b>Why RL fits:</b> the world is random, so the agent needs a rule for every state (a <i>policy</i>), not one fixed plan. The big reward comes only at the end, so the agent must learn which earlier moves led to it. And the agent is never told the rules of the game; it must find them out by playing.</p>
 
 <h2>3. Method</h2>
@@ -66,7 +67,7 @@ Code: <span class="m">chateau-dif-rl/</span> · every number below is read from 
 <h3>3.2 How the table is updated after every turn</h3>
 <p>After every move the agent compares its old guess with a new, better guess (the <i>target</i>) and moves a little bit (α = 0.1 = 10%) towards it:</p>
 <div class="f">Q(s,a)  ←  Q(s,a) + α · (target − Q(s,a))          target = r + γ · (value of the next state)
-<span class="ap">first time it digs from tile 9 and escapes:  Q = 0 + 0.1 · (99 − 0) = 9.9</span>
+<span class="ap">first time it moves from room 9 and escapes:  Q = 0 + 0.1 · (99 − 0) = 9.9</span>
 <span class="ap">after many visits it gets close to the true value 99</span></div>
 <p>γ = 0.99 (the <i>discount</i>) means a point next turn is worth 0.99 of a point now. If the game really ended, the target is just r. If the game was only cut by the 80-turn limit, the agent still adds the next state's value, because the situation itself was not an end (code check: 49.85 with this rule vs 44.90 without it).</p>
 <h3>3.3 The four learners: they differ only in the target</h3>
@@ -85,8 +86,8 @@ Code: <span class="m">chateau-dif-rl/</span> · every number below is read from 
 <p>ε is <b>not</b> a learning rate. α says how big each correction is; ε says how often the agent tries a random move. In the <b>test</b>, ε = 0: the agent only uses what it learned (“greedy”).</p>
 <h3>3.5 Baselines and the referee</h3>
 <ul>
-<li><b>Random</b>: picks any action. <b>AlwaysDig</b>: digs every turn, ignores the guard.</li>
-<li><b>Heuristic (my hand-written rule)</b>: hide when the guard is at the door, meet Faria and take 2 lessons, use the sack when the escape chance is at least 70%, otherwise dig.</li>
+<li><b>Random</b>: picks any action. <b>AlwaysMove</b>: moves every turn, ignores the guard.</li>
+<li><b>Heuristic (my hand-written rule)</b>: hide when the guard is at the door, meet Faria and take 2 lessons, jump when the survival chance is at least 70%, otherwise move.</li>
 <li><b>Optimal (value iteration)</b>: because I wrote the game, I know every probability. Value iteration uses them to compute the exact best value of every state (33 rounds, 0.1 s). It is <b>not</b> a learner; it is the referee that tells me how good “87” really is. The learners never see these probabilities.</li>
 </ul>
 
@@ -113,7 +114,7 @@ Code: <span class="m">chateau-dif-rl/</span> · every number below is read from 
 <table>
 <tr><th>Agent</th><th>Test return (mean ± std, 5 seeds)</th><th>% of optimal</th><th>Escaped</th><th>Caught</th><th>Drowned</th><th>Turns</th></tr>
 <tr><td>Random</td><td class="n">−35.59 ± 4.19</td><td class="n">−39.9</td><td class="n">46.6%</td><td class="n">49.9%</td><td class="n">3.5%</td><td class="n">28.7</td></tr>
-<tr><td>AlwaysDig</td><td class="n">23.60 ± 3.30</td><td class="n">26.5</td><td class="n">66.3%</td><td class="n">33.7%</td><td class="n">0</td><td class="n">9.0</td></tr>
+<tr><td>AlwaysMove</td><td class="n">23.60 ± 3.30</td><td class="n">26.5</td><td class="n">66.3%</td><td class="n">33.7%</td><td class="n">0</td><td class="n">9.0</td></tr>
 <tr><td>Heuristic (my rule)</td><td class="n">80.96 ± 1.14</td><td class="n">90.8</td><td class="n">96.5%</td><td class="n">0.1%</td><td class="n">3.4%</td><td class="n">12.0</td></tr>
 <tr><td>Q-learning</td><td class="n">86.61 ± 0.79</td><td class="n">97.1</td><td class="n">100%</td><td class="n">0.02%</td><td class="n">0</td><td class="n">13.4</td></tr>
 <tr><td>SARSA</td><td class="n">87.10 ± 0.26</td><td class="n">97.6</td><td class="n">100%</td><td class="n">0</td><td class="n">0</td><td class="n">12.9</td></tr>
@@ -122,16 +123,16 @@ Code: <span class="m">chateau-dif-rl/</span> · every number below is read from 
 <tr><td>Optimal (referee)</td><td class="n">89.20 ± 0.03</td><td class="n">100</td><td class="n">100%</td><td class="n">0</td><td class="n">0</td><td class="n">10.8</td></tr>
 </table>
 <p><b>How to read a cell.</b> “87.49 ± 0.21” means: the 5 seeds gave 87.50, 87.66, 87.55, 87.60 and 87.13 (each is the average of 1000 test games); their mean is 87.49 and their standard deviation is 0.21. “% of optimal” = return ÷ 89.20, e.g. 87.49 ÷ 89.20 = 98.1%.</p>
-<figure><img src="results/A_seeds.png"><figcaption>Figure 1: Left: every agent's test return. Right: zoom on the top 6, each dot is one seed. All 20 learner dots are above all 5 rule dots, so the win does not depend on the seed.</figcaption></figure>
+<figure><img src="results/final_A_seeds.png"><figcaption>Figure 1: Left: every agent's test return. Right: zoom on the top 6, each dot is one seed. All 20 learner dots are above all 5 rule dots, so the win does not depend on the seed.</figcaption></figure>
 <div class="two">
-<div><figure><img src="results/1_learning_curves.png"><figcaption>Figure 2: Training curves (mean ± std over 5 seeds). They start at the Random level and pass the rule after about 11 500–12 500 games. They look lower than the test results because during training ε still makes some moves random.</figcaption></figure></div>
-<div><figure><img src="results/3_outcomes.png"><figcaption>Figure 3: How the 5000 test games end. The learners escape through the tunnel in ~100% of games. The rule takes the sack (9%) and drowns in 3.4% of games.</figcaption></figure></div>
+<div><figure><img src="results/final_1_learning_curves.png"><figcaption>Figure 2: Training curves (mean ± std over 5 seeds). They start at the Random level and pass the rule after about 11 500–12 500 games. They look lower than the test results because during training ε still makes some moves random.</figcaption></figure></div>
+<div><figure><img src="results/final_3_outcomes.png"><figcaption>Figure 3: How the 5000 test games end. The learners escape through the sea gate in ~100% of games. The rule jumps (9% survive the jump) and drowns in 3.4% of games.</figcaption></figure></div>
 </div>
 <h3>Why the rule loses (the main finding)</h3>
 <ul>
-<li><b>Lessons do not save time.</b> At tile 5, 5 tiles are left. Without lessons: 5 digs = <b>5 turns</b>. With lessons: meet (1) + 2 lessons (2) + 3 fast digs (3) = <b>6 turns</b>. Every extra turn is −1 and one more chance for the guard to come. My rule takes 1.84 lessons per game; the optimal play takes 0.01.</li>
-<li><b>The sack is never worth it.</b> In all 360 states where the sack is possible, it is at least 11.3 points worse than the best other action. Even a 90% chance carries a 10% risk of −101.</li>
-<li>The learners found “don't study, don't gamble, just dig carefully” from experience alone. My human intuition said the story features (Faria, the sack) must be useful; the numbers said no.</li>
+<li><b>Lessons do not save time.</b> At room 5, 5 rooms are left. Without lessons: 5 moves = <b>5 turns</b>. With lessons: meet (1) + 2 lessons (2) + 3 fast moves (3) = <b>6 turns</b>. Every extra turn is −1 and one more chance for the guard to come. My rule takes 1.84 lessons per game; the optimal play takes 0.01.</li>
+<li><b>The jump is never worth it.</b> In all 360 states where the jump is possible, it is at least 11.3 points worse than the best other action. Even a 90% chance carries a 10% risk of −101.</li>
+<li>The learners found “don't study, don't gamble, just move carefully” from experience alone. My human intuition said the story features (Faria, the jump) must be useful; the numbers said no.</li>
 </ul>
 <h3>Why the scores are so high (and why that is fine)</h3>
 <p>The problem is small (1260 states, 4 actions), and 20 000 games × ~13 turns ≈ 260 000 updates, enough for a table to learn the important states. The task is still not trivial: Random loses half its games and my rule reaches only 90.8%. And I check against the exact optimum, so “97–98%” is a measured gap, not a guess. A second check (<span class="m">final_checks.py</span>) computes each saved table's expected score exactly, with no dice: 87.48 vs 87.49 sampled for Expected SARSA, and the same for the others.</p>
@@ -141,7 +142,7 @@ Code: <span class="m">chateau-dif-rl/</span> · every number below is read from 
 <table>
 <tr><th></th><th>What I changed</th><th>What happened</th><th>What it means</th></tr>
 <tr><td>7a</td><td>ε fixed at 0.05 instead of 1 → 0.05</td><td>reaches 90% of optimal after 2809 games instead of 11 927; same final score (86.56 vs 86.61)</td><td>less exploring = faster, but the policy is right in fewer states (61.8% vs 68.8%)</td></tr>
-<tr><td>7a</td><td>noise by day 0.2 → 0.5</td><td>86.74, same % of optimal</td><td>the agent learned to avoid digging next to the guard anyway</td></tr>
+<tr><td>7a</td><td>noise by day 0.2 → 0.5</td><td>86.74, same % of optimal</td><td>the agent learned to avoid moving next to the guard anyway</td></tr>
 <tr><td>7a</td><td>+20 bonus for meeting Faria</td><td>worse: 85.64, 1.58 lessons per game</td><td>a reward bonus for a useless action teaches a useless habit</td></tr>
 <tr><td>7b</td><td>compare learned values with true values</td><td>all learners are <b>below</b> the truth (Q-learning 75.3 vs 80.35 at the start)</td><td>values grow up from 0 slowly; Double Q had no over-optimism to fix (an honest negative)</td></tr>
 <tr><td>7c</td><td>games needed to reach 90%</td><td>Expected SARSA 10 980 · SARSA 11 123 · Double Q 11 274 · Q-learning 11 927</td><td>on-policy learners are slightly faster</td></tr>
@@ -154,18 +155,18 @@ Code: <span class="m">chateau-dif-rl/</span> · every number below is read from 
 </div>
 
 <h2>7. Where the learners and the rule differ, and where the learners fail</h2>
-<figure><img src="results/B_key_states.png"><figcaption>Figure 6: Left (teacher's question 1): true values at tile 5 with the guard far. Right: a failure state, true values (green) vs what one learned table believes (orange).</figcaption></figure>
+<figure><img src="results/final_B_key_states.png"><figcaption>Figure 6: Left (teacher's question 1): true values in room 5 with the guard far. Right: a failure state, true values (green) vs what one learned table believes (orange).</figcaption></figure>
 <div class="two">
 <div>
 <h3>One state where they choose differently (teacher's Q1)</h3>
-<p>State: tile 5, guard far, suspicion 0, no lessons, Faria not met, day. <b>My rule: TALK</b> (meet Faria). <b>All 20 learned tables: DIG.</b> The exact values agree with the learners: DIG 90.86 &gt; TALK 89.03. <b>The trade-off:</b> TALK is an investment (lessons make digging 2× faster later), DIG is quick progress now. Here the investment costs 6 turns to save nothing (5 turns without it), so DIG wins by about 1.8 points.</p>
+<p>State: room 5, guard far, suspicion 0, no lessons, Faria not met, day. <b>My rule: TALK</b> (meet Faria). <b>All 20 learned tables: MOVE.</b> The exact values agree with the learners: MOVE 90.86 &gt; TALK 89.03. <b>The trade-off:</b> TALK is an investment (lessons make moving 2× faster later), MOVE is quick progress now. Here the investment costs 6 turns to save nothing (5 turns without it), so MOVE wins by about 1.8 points.</p>
 </div>
 <div>
 <h3>Where the learners fail</h3>
-<p>Almost every “caught” game ends the same way: tile 8–9, guard near, suspicion 2, and the agent digs. With 10% noise at night, one more noise = caught:</p>
-<div class="f">Q*(DIG) = 0.9 · 99 + 0.1 · (−101) = 79.0
-<span class="ap">waiting is worth 96.0, so DIG is wrong</span></div>
-<p>Double Q (seed 2) believes DIG = 90.7 and HIDE = 52.7. <b>Why:</b> good agents rarely reach suspicion 2, so this row of the table was updated only a few times and its numbers are still far from the truth.</p>
+<p>Almost every “caught” game ends the same way: room 8–9, guard near, suspicion 2, and the agent moves. With 10% noise at night, one more noise = caught:</p>
+<div class="f">Q*(MOVE) = 0.9 · 99 + 0.1 · (−101) = 79.0
+<span class="ap">waiting is worth 96.0, so MOVE is wrong</span></div>
+<p>Double Q (seed 2) believes MOVE = 90.7 and HIDE = 52.7. <b>Why:</b> good agents rarely reach suspicion 2, so this row of the table was updated only a few times and its numbers are still far from the truth.</p>
 </div>
 </div>
 

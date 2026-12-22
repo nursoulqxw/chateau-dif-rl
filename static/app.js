@@ -574,7 +574,8 @@ function recordTrail(a) {                             // footsteps
 // glows; walking through it is your DIG for this turn (the environment only
 // knows "one room further"). You cannot walk back: the environment has no
 // action for that. Walls stop you; you slide along them.
-const WALK_SPEED = 0.16;                               // pixels per millisecond
+const WALK_SPEED = 0.16;                               // pixels per millisecond at 1x (times the race speed)
+const DOOR_PULL = 90;                                  // how far beside a door you are still guided into it
 function isPlayer(lane) { return lane.policy === "human" && !lane.outcome && isLive(); }
 function roomBox(i, k) {                               // floor of progress k, away from the walls
   const r = k === 0 ? { x: cellX(i), y: CELLS.y, w: CELLS.w, h: CELLS.h } : k === 1 ? CORR : routeRect(k);
@@ -582,7 +583,22 @@ function roomBox(i, k) {                               // floor of progress k, a
 }
 function doorBox(i, k) {                               // the opening to progress k+1
   const d = door(i, k);
-  return d.vertical ? { x: d.x - 16, y: d.y - 13, w: 32, h: 26 } : { x: d.x - 13, y: d.y - 16, w: 26, h: 32 };
+  // as wide as the drawn opening (40 / 44 px), so where you see a gap you can walk
+  if (k === 0) return { x: d.x - 15, y: d.y - 16, w: 30, h: 32 };   // the barred cell door is 32 px
+  return d.vertical ? { x: d.x - 16, y: d.y - 19, w: 32, h: 38 } : { x: d.x - 21, y: d.y - 16, w: 42, h: 32 };
+}
+// Walking into the wall next to the glowing door: slide along the wall
+// towards the door instead of standing still, so you do not have to line up
+// exactly with W / S or A / D first.
+function doorAssist(i, a, dx, dy, d) {
+  const dr = door(i, a.room);
+  const normal = dr.vertical ? dx : dy;                // your push towards the wall
+  const toWall = dr.vertical ? dr.x - a.x : dr.y - a.y;
+  const along = dr.vertical ? a.y - dr.y : a.x - dr.x; // how far beside the door you are
+  if (!normal || Math.sign(normal) !== Math.sign(toWall) || Math.abs(toWall) > 60) return null;
+  if (!along || Math.abs(along) > DOOR_PULL) return null;
+  const shift = -Math.sign(along) * Math.min(d, Math.abs(along));
+  return dr.vertical ? { x: a.x, y: a.y + shift } : { x: a.x + shift, y: a.y };
 }
 const inBox = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 
@@ -594,8 +610,11 @@ function playerWalk(i, a, dt) {
   const canGo = !a.crossed && a.room < 10 && race.waiting_for_human;
   const ok = (p) => inBox(p, roomBox(i, a.room)) ||
     (canGo && (inBox(p, doorBox(i, a.room)) || inBox(p, roomBox(i, a.room + 1))));
-  const d = WALK_SPEED * dt;
-  for (const p of [{ x: a.x + dx * d, y: a.y + dy * d }, { x: a.x + dx * d, y: a.y }, { x: a.x, y: a.y + dy * d }]) {
+  const d = WALK_SPEED * speed * dt;
+  const tries = [{ x: a.x + dx * d, y: a.y + dy * d }];
+  if (dx && dy) tries.push({ x: a.x + dx * d, y: a.y }, { x: a.x, y: a.y + dy * d });   // slide along a wall
+  if (canGo) { const p = doorAssist(i, a, dx, dy, d); if (p) tries.push(p); }        // guided to the door
+  for (const p of tries) {
     if (!ok(p)) continue;                              // full move, else slide along a wall
     a.x = p.x; a.y = p.y;
     if (canGo && inBox(p, roomBox(i, a.room + 1)) && !inBox(p, roomBox(i, a.room))) {
