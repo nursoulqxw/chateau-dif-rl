@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Escape from Château d'If: tabular RL vs a hand-written rule (final report)</title>
+<title>Escape from Château d'If: tabular RL vs a heuristic (final report)</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400&display=swap">
 <style>
   @page { size: A4; margin: 15mm 16mm 15mm 16mm; }
@@ -40,26 +40,26 @@
   .q { font-weight: 700; margin: 6px 0 2px; }
   .key { border-left: 3px solid #0B6E5F; padding: 2px 8px; margin: 4px 0 6px; background: #f4f8f6; }
 </style>
-<h1>Escape from Château d'If: can a learning agent beat a hand-written rule?</h1>
+<h1>Escape from Château d'If: can a learning agent beat a heuristic?</h1>
 <div class="meta">RL26 Reinforcement Learning, final project · Student: Aliyev Nurislam (24B030024), solo project · December 2026<br>
 Code: <span class="m">chateau-dif-rl/</span> · every number in this report is read from the saved result files in <span class="m">results/</span></div>
 
 <h2>1. Question and answer</h2>
-<p><b>The question:</b> can tabular Reinforcement Learning agents, which learn only by playing, escape better than a rule I wrote by hand? And how close can they get to the best possible play?</p>
+<p><b>The question:</b> can tabular Reinforcement Learning agents, which learn only by playing, escape better than a heuristic (a fixed rule I wrote by hand)? And how close can they get to the best possible play?</p>
 <p><b>The answer: yes.</b></p>
-<p>I built four learning agents: <b>Q-learning, SARSA, Expected SARSA and Double Q-learning</b>. I compared them with three simple players (baselines): <b>Random, AlwaysMove and my hand-written rule</b>. I also computed the <b>best possible play</b> exactly with value iteration, so I know how good "good" really is.</p>
+<p>I built four learning agents: <b>Q-learning, SARSA, Expected SARSA and Double Q-learning</b>. I compared them with three simple players (baselines): <b>Random, AlwaysMove and a heuristic</b>. I also computed the <b>best possible play</b> exactly with value iteration, so I know how good "good" really is.</p>
 <table>
 <tr><th>Agent</th><th>Average score per game</th></tr>
 <tr><td>Expected SARSA (best learner)</td><td class="n"><b>87.49 ± 0.21</b></td></tr>
-<tr><td>My hand-written rule</td><td class="n">80.96 ± 1.14</td></tr>
+<tr><td>Heuristic</td><td class="n">80.96 ± 1.14</td></tr>
 <tr><td>Best possible play (optimal)</td><td class="n">89.20 ± 0.03</td></tr>
 </table>
 <ul>
 <li>Expected SARSA reaches <b>98.1%</b> of the best possible score.</li>
-<li>All four learners beat my rule on <b>every one</b> of the 5 training seeds.</li>
+<li>All four learners beat the heuristic on <b>every one</b> of the 5 training seeds.</li>
 <li>The learners are not perfect: they sometimes wait a few turns too long, and in rare dangerous states they still move and get caught (at most 0.22% of games).</li>
 </ul>
-<div class="key"><b>Main finding:</b> an agent that learns from experience found a better strategy than the one I designed with my own human intuition.</div>
+<div class="key"><b>Main finding:</b> an agent that learns from experience found a better strategy than the heuristic I designed with my own human intuition.</div>
 
 <h2>2. The game, as an RL problem (the MDP)</h2>
 <h3>2.1 What is the game?</h3>
@@ -195,7 +195,7 @@ Code: <span class="m">chateau-dif-rl/</span> · every number in this report is r
 <ul>
 <li><b>Random:</b> picks any action. No strategy at all.</li>
 <li><b>AlwaysMove:</b> moves every turn and ignores the guard. Fast, but blind to danger.</li>
-<li><b>My hand-written rule (heuristic)</b>, checked in this order:
+<li><b>Heuristic</b> (a fixed rule I wrote by hand), checked in this order:
 <ol>
 <li>the guard is at the door → <b>HIDE</b>;</li>
 <li>Faria just died <b>and</b> I have 2+ lessons (jump survival ≥ 70%) → <b>JUMP</b>;</li>
@@ -237,7 +237,7 @@ It never learns or changes.</li>
 <tr><th>Agent</th><th>Test return (mean ± std, 5 seeds)</th><th>% of optimal</th><th>Escaped</th><th>Caught</th><th>Drowned</th><th>Turns</th></tr>
 <tr><td>Random</td><td class="n">−35.59 ± 4.19</td><td class="n">−39.9</td><td class="n">46.6%</td><td class="n">49.9%</td><td class="n">3.5%</td><td class="n">28.7</td></tr>
 <tr><td>AlwaysMove</td><td class="n">23.60 ± 3.30</td><td class="n">26.5</td><td class="n">66.3%</td><td class="n">33.7%</td><td class="n">0</td><td class="n">9.0</td></tr>
-<tr><td>Heuristic (my rule)</td><td class="n">80.96 ± 1.14</td><td class="n">90.8</td><td class="n">96.5%</td><td class="n">0.1%</td><td class="n">3.4%</td><td class="n">12.0</td></tr>
+<tr><td>Heuristic</td><td class="n">80.96 ± 1.14</td><td class="n">90.8</td><td class="n">96.5%</td><td class="n">0.1%</td><td class="n">3.4%</td><td class="n">12.0</td></tr>
 <tr><td>Q-learning</td><td class="n">86.61 ± 0.79</td><td class="n">97.1</td><td class="n">100%</td><td class="n">0.02%</td><td class="n">0</td><td class="n">13.4</td></tr>
 <tr><td>SARSA</td><td class="n">87.10 ± 0.26</td><td class="n">97.6</td><td class="n">100%</td><td class="n">0</td><td class="n">0</td><td class="n">12.9</td></tr>
 <tr><td><b>Expected SARSA</b></td><td class="n"><b>87.49 ± 0.21</b></td><td class="n"><b>98.1</b></td><td class="n">100%</td><td class="n">0.04%</td><td class="n">0</td><td class="n">12.4</td></tr>
@@ -245,11 +245,11 @@ It never learns or changes.</li>
 <tr><td>Optimal (referee)</td><td class="n">89.20 ± 0.03</td><td class="n">100</td><td class="n">100%</td><td class="n">0</td><td class="n">0</td><td class="n">10.8</td></tr>
 </table>
 <p>"% of optimal" = return ÷ 89.20. For example: 87.49 ÷ 89.20 = 98.1%.</p>
-<figure><img src="results/final_A_seeds.png"><figcaption>Figure 1: Left: every agent's test return. Right: zoom on the top 6, each dot is one seed. All 20 learner dots are above all 5 rule dots, so the win does not depend on the seed.</figcaption></figure>
+<figure><img src="results/final_A_seeds.png"><figcaption>Figure 1: Left: every agent's test return. Right: zoom on the top 6, each dot is one seed. All 20 learner dots are above all 5 heuristic dots, so the win does not depend on the seed.</figcaption></figure>
 
 <h3>5.2 What the results say</h3>
 <ul>
-<li><b>All learners beat my rule.</b> Even the weakest learner (Q-learning, 86.61) is 86.61 − 80.96 = <b>5.65 points</b> above the rule. This is about 5× the rule's spread between seeds, so it is not luck.</li>
+<li><b>All learners beat the heuristic.</b> Even the weakest learner (Q-learning, 86.61) is 86.61 − 80.96 = <b>5.65 points</b> above the heuristic. This is about 5× the heuristic's spread between seeds, so it is not luck.</li>
 <li><b>Expected SARSA is the best learner</b> (87.49), with the smallest spread (0.21): it is the most stable over seeds.</li>
 <li><b>The learners are close to perfect, not perfect.</b> They take 12.4–13.4 turns, while optimal play takes 10.8: they wait a little too often.</li>
 <li><b>The game is not trivial.</b> Random is caught in half of its games (49.9%), and AlwaysMove, which ignores the guard, is caught in a third (33.7%).</li>
@@ -257,23 +257,23 @@ It never learns or changes.</li>
 
 <h3>5.3 Training curves</h3>
 <div class="two">
-<div><figure><img src="results/final_1_learning_curves.png"><figcaption>Figure 2: Training curves (mean ± std over 5 seeds). They start at the Random level and pass my rule after about 11 500–12 500 games.</figcaption></figure></div>
-<div><figure><img src="results/final_3_outcomes.png"><figcaption>Figure 3: How the 5000 test games end. The learners escape through the sea gate in ~100% of games. My rule escapes by jumping in 9% and drowns in 3.4%.</figcaption></figure></div>
+<div><figure><img src="results/final_1_learning_curves.png"><figcaption>Figure 2: Training curves (mean ± std over 5 seeds). They start at the Random level and pass the heuristic after about 11 500–12 500 games.</figcaption></figure></div>
+<div><figure><img src="results/final_3_outcomes.png"><figcaption>Figure 3: How the 5000 test games end. The learners escape through the sea gate in ~100% of games. The heuristic escapes by jumping in 9% and drowns in 3.4%.</figcaption></figure></div>
 </div>
 <p><b>Why are the training curves lower than the test results?</b> Because during training ε still makes some moves random. In the test ε = 0, so the agents only play what they learned.</p>
 
-<h3>5.4 Why my rule loses (the main finding)</h3>
+<h3>5.4 Why the heuristic loses (the main finding)</h3>
 <p class="q">Mistake 1: taking lessons from Faria.</p>
-<p>My rule thinks lessons make the escape faster. The numbers say they cost time. From room 5, 5 rooms are left:</p>
+<p>The heuristic assumes lessons make the escape faster. The numbers say they cost time. From room 5, 5 rooms are left:</p>
 <div class="f">without lessons:  5 moves                                   = 5 turns
 with lessons:     meet (1) + 2 lessons (2) + 3 fast moves (3) = 6 turns</div>
-<p>So lessons cost <b>one extra turn</b>. Every extra turn is −1 and one more chance for the guard to come. My rule takes 1.84 lessons per game; optimal play takes 0.01.</p>
+<p>So lessons cost <b>one extra turn</b>. Every extra turn is −1 and one more chance for the guard to come. The heuristic takes 1.84 lessons per game; optimal play takes 0.01.</p>
 <p class="q">Mistake 2: jumping into the sea.</p>
-<p>My rule jumps when the survival chance is at least 70%. But even 70% means a 30% chance of −101. My rule drowns in 3.4% of games. In <b>all 360 states</b> where the jump is possible, it is at least <b>11.3 points worse</b> than the best other action. So the jump is <b>never</b> worth it, and optimal play never uses it.</p>
+<p>The heuristic jumps when the survival chance is at least 70%. But even 70% means a 30% chance of −101. The heuristic drowns in 3.4% of games. In <b>all 360 states</b> where the jump is possible, it is at least <b>11.3 points worse</b> than the best other action. So the jump is <b>never</b> worth it, and optimal play never uses it.</p>
 <div class="key"><b>Lesson:</b> my human intuition said the story features (Faria's lessons, the jump) must be useful. The numbers said no. The learners found "don't study, don't gamble, just move carefully" from experience alone.</div>
 
 <h3>5.5 Why are the scores so high (and why that is fine)?</h3>
-<p>The game is small: 1260 states that can happen and 4 actions. 20 000 games × ~13 turns ≈ 260 000 updates, which is enough to learn the important states. But it is not an easy game: Random loses half its games and my rule reaches only 90.8%. And I compare against the <b>exact</b> optimum, so "98%" is a measured gap, not a guess.</p>
+<p>The game is small: 1260 states that can happen and 4 actions. 20 000 games × ~13 turns ≈ 260 000 updates, which is enough to learn the important states. But it is not an easy game: Random loses half its games and the heuristic reaches only 90.8%. And I compare against the <b>exact</b> optimum, so "98%" is a measured gap, not a guess.</p>
 <p><b>Extra check:</b> <span class="m">final_checks.py</span> computes each saved table's expected score exactly, with no dice. For Expected SARSA: 87.48 exact vs 87.49 from the 5000 test games. Almost identical, so the test numbers are reliable.</p>
 
 <h2>6. What the extra experiments showed</h2>
@@ -303,18 +303,18 @@ with lessons:     meet (1) + 2 lessons (2) + 3 fast moves (3) = 6 turns</div>
 <p class="q">6.6 Bigger learning rate: α = 0.1 → 0.5 (3 seeds)</p>
 <p>Score <b>89.16 ± 0.03</b>, almost the optimum 89.20. So the main weakness of the normal setting is <b>slow learning with small steps</b>.</p>
 <p class="q">6.7 A different guard, without retraining</p>
-<p>The agent was trained with the guard coming near with chance 0.4 (normal). In the test, that chance was changed from 0.2 to 0.6, and the agent was <b>not retrained</b>. It went from 98.1% to 96.1% of optimal, and stayed <b>5.6–7.0 points above my rule</b> the whole time. The policy reacts to where the guard is, so it still works when the guard behaves differently. It gets slowly worse; it does not collapse.</p>
+<p>The agent was trained with the guard coming near with chance 0.4 (normal). In the test, that chance was changed from 0.2 to 0.6, and the agent was <b>not retrained</b>. It went from 98.1% to 96.1% of optimal, and stayed <b>5.6–7.0 points above the heuristic</b> the whole time. The policy reacts to where the guard is, so it still works when the guard behaves differently. It gets slowly worse; it does not collapse.</p>
 <div class="two">
 <div><figure><img src="results/6_overestimation.png"><figcaption>Figure 4 (6.4): the learned value of the start state rises from 0 but stays below the true 80.4.</figcaption></figure></div>
-<div><figure><img src="results/8_robustness.png"><figcaption>Figure 5 (6.7): a changed guard without retraining. The learner falls slowly and stays far above my rule.</figcaption></figure></div>
+<div><figure><img src="results/8_robustness.png"><figcaption>Figure 5 (6.7): a changed guard without retraining. The learner falls slowly and stays far above the heuristic.</figcaption></figure></div>
 </div>
 
-<h2>7. Where the learners and my rule differ, and where the learners fail</h2>
+<h2>7. Where the learners and the heuristic differ, and where the learners fail</h2>
 <figure><img src="results/final_B_key_states.png"><figcaption>Figure 6: Left (7.1): true values in room 5 with the guard far. Right (7.2): a failure state, true values (green) vs what one learned table believes (orange).</figcaption></figure>
 <h3>7.1 One state where they choose differently (teacher's question 1)</h3>
 <p><b>State:</b> room 5, guard far, suspicion 0, no lessons, Faria not met, day.</p>
 <ul>
-<li><b>My rule: TALK</b> (meet Faria and take lessons).</li>
+<li><b>Heuristic: TALK</b> (meet Faria and take lessons).</li>
 <li><b>All 20 learned tables: MOVE.</b></li>
 <li><b>The exact values agree with the learners:</b> MOVE 90.86 &gt; TALK 89.03, a difference of 1.83 points.</li>
 </ul>
@@ -350,6 +350,6 @@ V_t(s)  = max over a of Q_t(s,a),   for t = 79, 78, ..., 0
 <p><b>Live demo:</b> <span class="m">make app</span>, then open <span class="m">http://127.0.0.1:8000</span>: all agents race in the same prison with the same random events. Backup video: <span class="m">demo/demo.mp4</span>. Checks: <span class="m">make checks</span>, <span class="m">make final-checks</span>.</p>
 
 <h2>Conclusion</h2>
-<p>Tabular RL found a better escape strategy than my hand-written rule in a small random game. Expected SARSA scored <b>87.49 ± 0.21</b>, <b>98.1%</b> of the best possible play, and all four learners beat my rule on all five seeds. The learners discovered that Faria's lessons cost time and the jump is never worth the risk, things my intuition got wrong. Their main weakness is rare dangerous states, which they see too seldom to learn well; and a table does not scale to large games. Backward induction and the exact check of the saved tables confirm that the benchmark and the reported numbers are right.</p>
+<p>Tabular RL found a better escape strategy than the heuristic in a small random game. Expected SARSA scored <b>87.49 ± 0.21</b>, <b>98.1%</b> of the best possible play, and all four learners beat the heuristic on all five seeds. The learners discovered that Faria's lessons cost time and the jump is never worth the risk, things my intuition got wrong. Their main weakness is rare dangerous states, which they see too seldom to learn well; and a table does not scale to large games. Backward induction and the exact check of the saved tables confirm that the benchmark and the reported numbers are right.</p>
 </body>
 </html>
